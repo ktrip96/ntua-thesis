@@ -12,10 +12,10 @@ build-config = { flavor = "sui", edition = "2024" }
 upgrade-capability = "0x118d0665103548275159a56f08c054b5d53618e1b770c634808bc195b2d15dac"
 
 [published.localnet]
-chain-id = "68c839ea"
-published-at = "0x7cd3a6e53b832576ff6ff4f306c2954efc08b6c409716f2f12e687f08033846c"
-original-id = "0x7cd3a6e53b832576ff6ff4f306c2954efc08b6c409716f2f12e687f08033846c"
+chain-id = "0b499127"
+published-at = "0xfc48b1fbc9fe9b6f8d802fe1945c78224ee37b175c2be4b1267ca4a5e35e1004"
+original-id = "0xfc48b1fbc9fe9b6f8d802fe1945c78224ee37b175c2be4b1267ca4a5e35e1004"
 version = 1
 toolchain-version = "1.67.1"
 build-config = { flavor = "sui", edition = "2024" }
-upgrade-capability = "0xecca2263fcc2af26be70c1edd39c88cd3cf1c31ab920e439e23f4d7f9bb46b1d"
+upgrade-capability = "0x822051d3e9fcf3a9779c434af092a47e3ff189473ca0e2722e37a485dba0a813"

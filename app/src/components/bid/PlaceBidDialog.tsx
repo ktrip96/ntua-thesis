@@ -17,11 +17,12 @@ import { AddressLink, ExplorerLink } from "@/components/ExplorerLink";
 import { AvatarStack, OfferPill, SuiMark, SwapGlyph } from "@/components/bid/TradePills";
 import { AssetPanel } from "@/components/bid/AssetRows";
 import { EmptyState } from "@/components/EmptyState";
+import { COLLECTIONS, collectionLabel } from "@/config/catalog";
 import { formatSui, offerSummary, suiStringToMist } from "@/lib/bidFields";
 import { truncateAddress, cn } from "@/lib/utils";
 import { useOwnedNFTs } from "@/hooks/useOwnedNFTs";
 import { usePlaceBid } from "@/hooks/usePlaceBid";
-import type { MarketplaceNFT } from "@/types";
+import type { Nft } from "@/types";
 
 type Step = 1 | 2 | 3;
 
@@ -34,7 +35,7 @@ const STEPS: { n: Step; label: string }[] = [
 const QUICK_AMOUNTS = ["0.1", "0.5", "1", "5"];
 
 interface PlaceBidDialogProps {
-  targetNft: MarketplaceNFT | null;
+  targetNft: Nft | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -72,21 +73,32 @@ export function PlaceBidDialog({ targetNft, open, onOpenChange }: PlaceBidDialog
     () => (ownedNfts ?? []).filter((n) => n.id !== targetNft?.id),
     [ownedNfts, targetNft?.id],
   );
+  const groups = useMemo(
+    () =>
+      COLLECTIONS.map((c) => ({ ...c, nfts: offerable.filter((n) => n.type === c.type) })).filter(
+        (g) => g.nfts.length > 0,
+      ),
+    [offerable],
+  );
   const selectedNfts = offerable.filter((n) => selected.has(n.id));
+  // The contract escrows a single NFT type per bid, so the first pick fixes the collection.
+  const offerType = selectedNfts[0]?.type;
   const hasSui = mistAmount > 0n;
   const hasOffer = selectedNfts.length > 0 || hasSui;
 
-  const toggle = (id: string) =>
+  const toggle = (nft: Nft) => {
+    if (offerType && nft.type !== offerType) return;
     setSelected((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      if (next.has(nft.id)) next.delete(nft.id);
+      else next.add(nft.id);
       return next;
     });
+  };
 
   const submit = () => {
     if (!targetNft || !hasOffer || suiError) return;
-    placeBid(Array.from(selected), mistAmount, targetNft.id, () => onOpenChange(false));
+    placeBid(selectedNfts, mistAmount, targetNft, () => onOpenChange(false));
   };
 
   const next = () => {
@@ -253,8 +265,10 @@ export function PlaceBidDialog({ targetNft, open, onOpenChange }: PlaceBidDialog
                 <div className="flex flex-col gap-1">
                   <div className="text-[15px] font-semibold">Add NFTs from your wallet</div>
                   <div className="text-[12.5px] text-fg-muted">
-                    Pick any of your NFTs to sweeten the offer.{" "}
-                    {selectedNfts.length > 0 ? `${selectedNfts.length} selected.` : "None selected yet."}
+                    One offer takes NFTs from a single collection.{" "}
+                    {offerType
+                      ? `${selectedNfts.length} selected from ${collectionLabel(offerType)}.`
+                      : "None selected yet."}
                   </div>
                 </div>
                 {isLoading ? (
@@ -270,49 +284,63 @@ export function PlaceBidDialog({ targetNft, open, onOpenChange }: PlaceBidDialog
                     description={hasSui ? "You don't own any other NFTs, but your SUI offer still stands." : "You don't own any other NFTs. Add some SUI or mint something first."}
                   />
                 ) : (
-                  <div className="flex flex-col gap-2.5" role="group" aria-label="Your NFTs">
-                    {offerable.map((nft) => {
-                      const checked = selected.has(nft.id);
+                  <div className="flex flex-col gap-4" role="group" aria-label="Your NFTs">
+                    {groups.map((group) => {
+                      const locked = !!offerType && group.type !== offerType;
                       return (
                         <div
-                          key={nft.id}
-                          role="checkbox"
-                          aria-checked={checked}
-                          tabIndex={0}
-                          onClick={() => toggle(nft.id)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              toggle(nft.id);
-                            }
-                          }}
-                          className={cn(
-                            "flex cursor-pointer items-center gap-3.5 rounded-[14px] border px-4 py-3 transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ube-500/40",
-                            checked
-                              ? "border-[1.5px] border-ube-400 bg-ube-100"
-                              : "border border-border bg-white hover:border-border-strong",
-                          )}
+                          key={group.type}
+                          className={cn("flex flex-col gap-2.5 transition-opacity", locked && "opacity-45")}
                         >
-                          <span
-                            className={cn(
-                              "inline-flex size-[22px] shrink-0 items-center justify-center rounded-[7px] border-[1.5px]",
-                              checked ? "border-ube-500 bg-ube-500 text-white" : "border-border-strong bg-white",
-                            )}
-                            aria-hidden
-                          >
-                            {checked && <Check className="size-[13px]" weight="bold" />}
-                          </span>
-                          <span className="size-[52px] shrink-0 overflow-hidden rounded-[10px] bg-bg-muted">
-                            <NFTImage src={nft.imageUrl} alt={nft.name} compact />
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <div className="truncate text-sm font-semibold">{nft.name || "Unnamed NFT"}</div>
-                            {nft.description && (
-                              <div className="truncate text-xs text-fg-muted">{nft.description}</div>
-                            )}
-                          </div>
-                          <RarityDot rarity={nft.rarity} size={12} className="border-0 shadow-none" />
-                          <ExplorerLink id={nft.id} size="sm" />
+                          <div className="mono-label text-[10px] text-fg-subtle">{group.label}</div>
+                          {group.nfts.map((nft) => {
+                            const checked = selected.has(nft.id);
+                            return (
+                              <div
+                                key={nft.id}
+                                role="checkbox"
+                                aria-checked={checked}
+                                aria-disabled={locked}
+                                tabIndex={locked ? -1 : 0}
+                                onClick={() => toggle(nft)}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter" || e.key === " ") {
+                                    e.preventDefault();
+                                    toggle(nft);
+                                  }
+                                }}
+                                className={cn(
+                                  "flex items-center gap-3.5 rounded-[14px] border px-4 py-3 transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ube-500/40",
+                                  locked ? "cursor-not-allowed" : "cursor-pointer",
+                                  checked
+                                    ? "border-[1.5px] border-ube-400 bg-ube-100"
+                                    : "border border-border bg-white",
+                                  !checked && !locked && "hover:border-border-strong",
+                                )}
+                              >
+                                <span
+                                  className={cn(
+                                    "inline-flex size-[22px] shrink-0 items-center justify-center rounded-[7px] border-[1.5px]",
+                                    checked ? "border-ube-500 bg-ube-500 text-white" : "border-border-strong bg-white",
+                                  )}
+                                  aria-hidden
+                                >
+                                  {checked && <Check className="size-[13px]" weight="bold" />}
+                                </span>
+                                <span className="size-[52px] shrink-0 overflow-hidden rounded-[10px] bg-bg-muted">
+                                  <NFTImage src={nft.imageUrl} alt={nft.name} compact />
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                  <div className="truncate text-sm font-semibold">{nft.name || "Unnamed NFT"}</div>
+                                  {nft.description && (
+                                    <div className="truncate text-xs text-fg-muted">{nft.description}</div>
+                                  )}
+                                </div>
+                                <RarityDot rarity={nft.rarity} size={12} className="border-0 shadow-none" />
+                                <ExplorerLink id={nft.id} size="sm" />
+                              </div>
+                            );
+                          })}
                         </div>
                       );
                     })}

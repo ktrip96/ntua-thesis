@@ -81,7 +81,7 @@ function BidsContent({ address }: { address: string }) {
                       targetId
                         ? () => {
                             setPending({ id: entry.bid.id, action: "accept" });
-                            acceptBid(entry.bid.id, [targetId], {
+                            acceptBid(entry.bid, [targetId], {
                               description: receivedSummary(entry),
                             });
                           }
@@ -91,7 +91,7 @@ function BidsContent({ address }: { address: string }) {
                       targetId
                         ? () => {
                             setPending({ id: entry.bid.id, action: "reject" });
-                            rejectBid(entry.bid.id, targetId);
+                            rejectBid(entry.bid, targetId);
                           }
                         : undefined
                     }
@@ -126,7 +126,7 @@ function BidsContent({ address }: { address: string }) {
                   direction="placed"
                   onCancel={() => {
                     setPending({ id: entry.bid.id, action: "cancel" });
-                    cancelBid(entry.bid.id);
+                    cancelBid(entry.bid);
                   }}
                   pending={pending?.id === entry.bid.id ? pending.action : null}
                   disabled={!!pending && pending.id !== entry.bid.id}

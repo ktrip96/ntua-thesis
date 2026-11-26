@@ -4,30 +4,33 @@
 Το κεφάλαιο περιγράφει το πακέτο \en{Move} που υλοποιεί το πρωτόκολλο του
 Κεφαλαίου~\ref{ch:apaitiseis}. Η παρουσίαση ακολουθεί τη δομή της αντίστοιχης ενότητας της
 \cite{hadjichristofi2022}: μοντέλο δεδομένων, συναρτήσεις, έλεγχοι και ανάπτυξη στο δίκτυο,
-με την προσθήκη μιας ανάλυσης ασφάλειας. Ο πλήρης πηγαίος κώδικας παρατίθεται στο
+με την προσθήκη μιας ανάλυσης ασφάλειας. Ο πηγαίος κώδικας παρατίθεται στο
 Παράρτημα~\ref{app:move}· τα αποσπάσματα του κεφαλαίου αντλούνται απευθείας από τα ίδια
 αρχεία και διατηρούν την αρίθμηση γραμμών τους.
 
 \section{Δομή του πακέτου}
 \label{sec:package}
 
-Το πακέτο \code{nft\_barter} αποτελείται από δύο \en{modules}, που χωρίζονται με κριτήριο
-ποιες αναλλοίωτες συνθήκες προστατεύει το καθένα: το \code{marketplace\_nft} (85 γραμμές)
-ορίζει τον τύπο \en{NFT} της εφαρμογής και τη δημιουργία του, ενώ το \code{barter}
-(238 γραμμές) ορίζει την προσφορά, τη δέσμευση και τον κύκλο ζωής της. Το πρώτο δεν
-γνωρίζει τίποτε για προσφορές και το δεύτερο τίποτε για τον συγκεκριμένο τύπο \en{NFT}.
-Η σουίτα ελέγχων (515 γραμμές) ακολουθεί την ίδια διαίρεση. Η δομή του αποθετηρίου είναι η
-ακόλουθη:
+Το πακέτο \code{nft\_barter} αποτελείται από τέσσερα \en{modules}, που χωρίζονται με
+κριτήριο ποιες αναλλοίωτες συνθήκες προστατεύει το καθένα. Το \code{barter} (238 γραμμές)
+ορίζει την προσφορά, τη δέσμευση και τον κύκλο ζωής της. Τα \code{car}, \code{house} και
+\code{ticket} (82 γραμμές το καθένα) ορίζουν από μία συλλογή της εφαρμογής επίδειξης: τον
+τύπο \en{NFT} της και τη δημιουργία του. Το \code{barter} δεν γνωρίζει τίποτε για τους
+τρεις αυτούς τύπους, και τα \en{modules} των συλλογών δεν γνωρίζουν τίποτε ούτε για
+προσφορές ούτε το ένα για το άλλο. Η σουίτα ελέγχων (583 γραμμές) ακολουθεί την ίδια
+διαίρεση. Η δομή του αποθετηρίου είναι η ακόλουθη:
 
 \begin{lstlisting}[numbers=none,caption={Δομή του αποθετηρίου},label={lst:tree}]
 marketplace/
   Move.toml                       # ορισμός πακέτου, έκδοση γλώσσας 2024
   Published.toml                  # διευθύνσεις δημοσίευσης ανά δίκτυο
-  sources/marketplace_nft.move    # τύπος NFT, Display, mint
   sources/barter.move             # Bid, δέσμευση, accept / cancel / reject
+  sources/car.move                # συλλογή Cars: τύπος Car, Display, mint
+  sources/house.move              # συλλογή Houses: τύπος House, Display, mint
+  sources/ticket.move             # συλλογή Tickets: τύπος Ticket, Display, mint
   tests/barter_fixture.move       # σκηνικό ελέγχων και δύο ψευδο-τύποι
   tests/barter_tests.move         # 18 έλεγχοι του κύκλου ζωής
-  tests/marketplace_nft_tests.move
+  tests/collection_tests.move     # 7 έλεγχοι των συλλογών
   scripts/                        # deploy.sh, dev.sh, sync-env.sh, ...
   app/                            # η εφαρμογή ιστού (Κεφάλαιο 5)
 \end{lstlisting}
@@ -60,14 +63,18 @@ marketplace/
         \code{bid.escrow(\ldots)} αντί για \code{escrow(\&mut bid, \ldots)}, και οι
         μακροεντολές \code{do!} και \code{any!} της \code{std} αντί για χειρόγραφους βρόχους.
   \item \textbf{Έλεγχοι ως προτάσεις συμπεριφοράς.} Οι έλεγχοι ονομάζονται από αυτό που
-        αποδεικνύουν και μοιράζονται ένα κοινό σκηνικό (Ενότητα~\ref{sec:tests}).
+        αποδεικνύουν, και όσοι ασκούν το \code{barter} μοιράζονται ένα κοινό σκηνικό
+        (Ενότητα~\ref{sec:tests}).
 \end{itemize}
 
 \section{Μοντέλο δεδομένων}
 \label{sec:data-model}
 
-Τα δύο \en{modules} ορίζουν τέσσερις δομές κατάστασης και πέντε δομές συμβάντων.
-Το Σχήμα~\ref{fig:class} απεικονίζει τις πρώτες σε μορφή διαγράμματος κλάσεων.
+Το \code{barter} ορίζει δύο δομές κατάστασης και τέσσερις δομές συμβάντων. Κάθε
+\en{module} συλλογής ορίζει άλλες δύο δομές κατάστασης, τον τύπο \en{NFT} και το
+\en{one-time witness} του, και μία δομή συμβάντος. Το Σχήμα~\ref{fig:class} απεικονίζει
+τις δομές κατάστασης σε μορφή διαγράμματος κλάσεων, με το \code{car} ως αντιπρόσωπο των
+τριών συλλογών.
 
 \begin{figure}[ht]
 \centering
@@ -86,14 +93,13 @@ marketplace/
     \code{requested\_count: u64}\\
     \code{target\_nft\_id: Option<ID>}};
   \node[cls=4.8cm, anchor=north west] (nft) at ([xshift=1.4cm]bid.north east) {
-    \textbf{\code{MarketplaceNFT}}\\
-    {\scriptsize\emph{key, store} --- \code{marketplace\_nft}}
+    \textbf{\code{Car}}\\
+    {\scriptsize\emph{key, store} --- \code{car}}
     \nodepart{second}
     \code{id: UID}\\
     \code{name: String}\\
     \code{description: String}\\
     \code{image\_url: String}\\
-    \code{collection: String}\\
     \code{rarity: String}};
   \node[cls=6.6cm, anchor=north west] (key) at ([yshift=-1.2cm]bid.south west) {
     \textbf{\code{EscrowKey(u64)}}\\
@@ -101,16 +107,18 @@ marketplace/
     \nodepart{second}
     κλειδί δυναμικού πεδίου αντικειμένου\\
     τιμή: ένα αντικείμενο τύπου \code{Offered}};
-  \node[cls=4.8cm, anchor=north west] (otw) at ([yshift=-0.9cm]nft.south west) {
-    \textbf{\code{MARKETPLACE\_NFT}}\\
+  \node[cls=4.8cm, anchor=north west] (otw) at ([yshift=-1.45cm]nft.south west) {
+    \textbf{\code{CAR}}\\
     {\scriptsize\emph{drop}}
     \nodepart{second}
     \en{one-time witness} για το \code{Publisher}};
   \draw[->] (bid.south) -- node[right, font=\scriptsize] {\en{DOF}: \code{EscrowKey(0)} \ldots{} \code{EscrowKey(n-1)}} (key.north);
 \end{tikzpicture}
-\caption{Οι δομές κατάστασης των δύο \en{modules}. Το \code{Bid} δεν περιέχει τα
-προσφερόμενα \en{NFTs} ως πεδίο· αυτά προσαρτώνται ως δυναμικά πεδία αντικειμένων με
-κλειδιά \code{EscrowKey(0)}, \code{EscrowKey(1)}, κ.ο.κ.}
+\caption{Οι δομές κατάστασης του \code{barter} (αριστερά) και του \code{car} (δεξιά)· τα
+\code{house} και \code{ticket} ορίζουν τους \code{House} και \code{Ticket} με τα ίδια
+πεδία. Το \code{Bid} δεν περιέχει τα προσφερόμενα \en{NFTs} ως πεδίο· αυτά προσαρτώνται
+ως δυναμικά πεδία αντικειμένων με κλειδιά \code{EscrowKey(0)}, \code{EscrowKey(1)},
+κ.ο.κ.}
 \label{fig:class}
 \end{figure}
 
@@ -157,39 +165,52 @@ marketplace/
 συγκρουσθούν ποτέ με δυναμικά πεδία άλλης προέλευσης, διότι το κλειδί ενός δυναμικού
 πεδίου περιλαμβάνει και τον τύπο του.
 
-\subsection{Ο τύπος NFT της εφαρμογής}
+\subsection{Οι τύποι NFT των συλλογών}
+\label{sec:nft-type}
 
-\lstinputlisting[language=Move,firstline=10,lastline=27,firstnumber=10,
-  caption={Το \en{one-time witness}, ο τύπος \code{MarketplaceNFT} και το συμβάν δημιουργίας},label={lst:nft}]{\nftsrc}
+\lstinputlisting[language=Move,firstline=10,lastline=26,firstnumber=10,
+  caption={Το \en{one-time witness}, ο τύπος \code{Car} και το συμβάν δημιουργίας},label={lst:nft}]{\nftsrc}
 
-Ο \code{MarketplaceNFT} είναι ο τύπος που δημιουργεί η εφαρμογή επίδειξης. Η συλλογή και
-η σπανιότητα είναι πεδία κειμένου, ώστε ένας μόνο τύπος να καλύπτει και τις τρεις συλλογές
-της εφαρμογής. Πρέπει να τονισθεί ότι το πρωτόκολλο προσφορών \emph{δεν} εξαρτάται από
-αυτόν τον τύπο: το \code{barter} δεν τον εισάγει καν, και οι έλεγχοι της
-Ενότητας~\ref{sec:tests} ασκούν τις προσφορές με δύο άσχετους μεταξύ τους τύπους.
+Κάθε συλλογή της εφαρμογής επίδειξης είναι ξεχωριστός τύπος \en{Move} σε δικό του
+\en{module}: \code{car::Car}, \code{house::House} και \code{ticket::Ticket}. Τα τρία
+\en{modules} έχουν την ίδια μορφή, και το Απόσπασμα~\ref{lst:nft} δείχνει το \code{car}.
+Η συλλογή δεν είναι πεδίο του αντικειμένου αλλά ο ίδιος ο τύπος του, όπως προβλέπει η
+αντιστοίχιση του Πίνακα~\ref{tab:erc721-vs-sui}. Έτσι μια προσφορά δύο σπιτιών για ένα
+αυτοκίνητο έχει τύπο \code{Bid<House, Car>}, και το ότι ο κάτοχος παραδίδει αυτοκίνητο
+και όχι εισιτήριο το ελέγχει η εικονική μηχανή, όχι μια σύγκριση συμβολοσειρών. Η
+σπανιότητα παραμένει πεδίο κειμένου, αφού διακρίνει αντικείμενα μέσα στην ίδια συλλογή.
+
+Η επανάληψη του ίδιου κώδικα σε τρία \en{modules} είναι σκόπιμη. Οι τρεις συλλογές
+παίζουν τον ρόλο τριών ανεξάρτητων εκδοτών· σε πραγματική χρήση θα προέρχονταν από
+διαφορετικά πακέτα και θα είχαν διαφορετικά πεδία. Πρέπει να τονισθεί ότι το πρωτόκολλο
+προσφορών \emph{δεν} εξαρτάται από κανέναν από τους τρεις τύπους: το \code{barter} δεν
+εισάγει κανένα από τα τρία \en{modules}, και οι έλεγχοι της Ενότητας~\ref{sec:tests} το
+ασκούν επιπλέον με δύο τύπους που δεν έχουν καμία σχέση με την εφαρμογή.
 
 \section{Αρχικοποίηση και Display}
 \label{sec:init}
 
-\lstinputlisting[language=Move,firstline=31,lastline=46,firstnumber=31,
-  caption={Η συνάρτηση \code{init} του \code{marketplace\_nft}},label={lst:init}]{\nftsrc}
+\lstinputlisting[language=Move,firstline=30,lastline=45,firstnumber=30,
+  caption={Η συνάρτηση \code{init} του \code{car}},label={lst:init}]{\nftsrc}
 
 Η \code{init} εκτελείται μία φορά, κατά τη δημοσίευση. Παραλαμβάνει το \en{one-time
-witness} \code{MARKETPLACE\_NFT} (Ενότητα~\ref{sec:otw}) και με αυτό διεκδικεί το
-αντικείμενο \code{Publisher}. Έπειτα ορίζει το \en{Display} του \code{MarketplaceNFT}:
-πέντε πρότυπα που αντιστοιχίζουν τα τυπικά ονόματα προβολής στα ομώνυμα πεδία της δομής,
-με τις δύο λίστες να παράγονται από τη μακροεντολή \code{map!} πάνω σε κυριολεκτικά
-διανύσματα. Τέλος, μεταβιβάζει το \code{Publisher} και το \code{Display} στον εκδότη, ώστε
-να μπορεί να τροποποιήσει τα πρότυπα στο μέλλον. Κανένα από τα δύο αντικείμενα δεν
-παρέχει δικαιώματα επί των προσφορών· ο εκδότης του πακέτου δεν έχει κανένα προνόμιο στο
-πρωτόκολλο (ΜΛΑ4). Το \code{barter} δεν έχει \code{init}: δεν χρειάζεται καμία αρχική
-κατάσταση.
+witness} \code{CAR} (Ενότητα~\ref{sec:otw}) και με αυτό διεκδικεί το αντικείμενο
+\code{Publisher}. Έπειτα ορίζει το \en{Display} του \code{Car}: τέσσερα πρότυπα που
+αντιστοιχίζουν τα τυπικά ονόματα προβολής στα ομώνυμα πεδία της δομής, με τις δύο λίστες
+να παράγονται από τη μακροεντολή \code{map!} πάνω σε κυριολεκτικά διανύσματα. Τέλος,
+μεταβιβάζει το \code{Publisher} και το \code{Display} στον εκδότη, ώστε να μπορεί να
+τροποποιήσει τα πρότυπα στο μέλλον. Τα \code{house} και \code{ticket} κάνουν το ίδιο για
+τον δικό τους τύπο, οπότε η δημοσίευση του πακέτου παράγει τρία \code{Publisher} και τρία
+\code{Display}. Κανένα από αυτά τα αντικείμενα δεν παρέχει δικαιώματα επί των προσφορών·
+ο εκδότης του πακέτου δεν έχει κανένα προνόμιο στο πρωτόκολλο (ΜΛΑ4). Το \code{barter}
+δεν έχει \code{init}: δεν χρειάζεται καμία αρχική κατάσταση.
 
 \section{Συναρτήσεις}
 \label{sec:functions}
 
-Ο Πίνακας~\ref{tab:functions} συνοψίζει τις δημόσιες συναρτήσεις. Είναι μόνο πέντε, όλες
-\code{public}, άρα καλούνται τόσο απευθείας από \en{PTB} όσο και από άλλα πακέτα. Δεν
+Ο Πίνακας~\ref{tab:functions} συνοψίζει τις δημόσιες συναρτήσεις. Είναι επτά, μία
+\code{mint} ανά συλλογή και οι τέσσερις του \code{barter}, όλες \code{public}, άρα
+καλούνται τόσο απευθείας από \en{PTB} όσο και από άλλα πακέτα. Δεν
 υπάρχουν συναρτήσεις ανάγνωσης πεδίων: οι εφαρμογές διαβάζουν τα αντικείμενα απευθείας από
 τον κόμβο, και ένα ελάχιστο δημόσιο \en{ABI} είναι ευκολότερο να διατηρηθεί συμβατό σε
 μελλοντικές αναβαθμίσεις.
@@ -203,8 +224,8 @@ witness} \code{MARKETPLACE\_NFT} (Ενότητα~\ref{sec:otw}) και με αυ
 \toprule
 Συνάρτηση & Ορίσματα & Αποτέλεσμα \\
 \midrule
-\multicolumn{3}{l}{\emph{\en{module} \code{marketplace\_nft}}} \\
-\code{mint} & όνομα, περιγραφή, εικόνα, συλλογή, σπανιότητα & \emph{Επιστρέφει} το νέο \code{MarketplaceNFT}· συμβάν \code{NftMinted}. \\
+\multicolumn{3}{l}{\emph{\en{modules} \code{car}, \code{house}, \code{ticket}}} \\
+\code{mint} & όνομα, περιγραφή, εικόνα, σπανιότητα & \emph{Επιστρέφει} το νέο \en{NFT} της συλλογής (\code{Car}, \code{House} ή \code{Ticket})· συμβάν \code{NftMinted}. \\
 \addlinespace[2pt]
 \multicolumn{3}{l}{\emph{\en{module} \code{barter}}} \\
 \code{place\_bid<O,R>} & \code{vector<O>}, \code{Coin<SUI>}, πλήθος ζητουμένων, \code{Option<ID>} & Νέο κοινόχρηστο \code{Bid<O,R>} με τα στοιχεία δεσμευμένα· \code{BidPlaced}. \\
@@ -217,19 +238,19 @@ witness} \code{MARKETPLACE\_NFT} (Ενότητα~\ref{sec:otw}) και με αυ
 
 \subsection{Δημιουργία NFT}
 
-\lstinputlisting[language=Move,firstline=50,lastline=72,firstnumber=50,
-  caption={Η συνάρτηση \code{mint}},label={lst:mint}]{\nftsrc}
+\lstinputlisting[language=Move,firstline=49,lastline=69,firstnumber=49,
+  caption={Η συνάρτηση \code{mint} του \code{car}},label={lst:mint}]{\nftsrc}
 
-Η \code{mint} είναι ανοικτή σε όλους και δεν επικυρώνει τις τιμές συλλογής και
-σπανιότητας. Η επιλογή είναι συνειδητή για μια εφαρμογή επίδειξης, στην οποία ο τύπος
-\en{NFT} υπάρχει για να τροφοδοτεί το πρωτόκολλο προσφορών με υλικό. Σε πραγματική συλλογή
+Η \code{mint} κάθε συλλογής είναι ανοικτή σε όλους και δεν επικυρώνει τα μεταδεδομένα που
+δέχεται, όπως τη σπανιότητα. Η επιλογή είναι συνειδητή για μια εφαρμογή επίδειξης, στην
+οποία οι τύποι \en{NFT} υπάρχουν για να τροφοδοτούν το πρωτόκολλο προσφορών με υλικό. Σε πραγματική συλλογή
 η δημιουργία θα περιοριζόταν με κάποιο αντικείμενο-δικαίωμα (\en{capability}).
 
 Η συνάρτηση \emph{επιστρέφει} το αντικείμενο αντί να το μεταβιβάσει στον καλούντα. Η
 διαφορά είναι ουσιώδης για τη σύνθεση: μέσα σε ένα \en{PTB}, το αποτέλεσμα της \code{mint}
 μπορεί να τροφοδοτήσει απευθείας την \code{place\_bid}, ώστε δημιουργία και προσφορά να
 γίνουν σε μία συναλλαγή, ή να παραδοθεί στον αποστολέα με την εντολή
-\code{TransferObjects}. Ο έλεγχος~3 του Πίνακα~\ref{tab:tests-nft} ασκεί ακριβώς αυτή τη
+\code{TransferObjects}. Ο έλεγχος~7 του Πίνακα~\ref{tab:tests-nft} ασκεί ακριβώς αυτή τη
 ροή. Το \en{PTB} είναι υποχρεωμένο να καταναλώσει την επιστρεφόμενη τιμή, αφού ο τύπος
 δεν έχει \code{drop}· μια συναλλαγή που θα την άφηνε αχρησιμοποίητη απορρίπτεται πριν την
 εκτέλεση.
@@ -337,8 +358,10 @@ witness} \code{MARKETPLACE\_NFT} (Ενότητα~\ref{sec:otw}) και με αυ
 \section{Συμβάντα και κωδικοί σφαλμάτων}
 \label{sec:events-errors}
 
-Το πακέτο εκπέμπει πέντε συμβάντα, ένα για κάθε μεταβολή κατάστασης
-(Πίνακας~\ref{tab:events}). Τα ωφέλιμα φορτία τους είναι σκόπιμα ελάχιστα: περιέχουν μόνο
+Το πακέτο εκπέμπει πέντε είδη συμβάντων, ένα για κάθε μεταβολή κατάστασης
+(Πίνακας~\ref{tab:events}). Το \code{NftMinted} ορίζεται χωριστά σε κάθε \en{module}
+συλλογής, οπότε ο πλήρης τύπος του συμβάντος δηλώνει και τη συλλογή. Τα ωφέλιμα φορτία
+τους είναι σκόπιμα ελάχιστα: περιέχουν μόνο
 όσα δεν μπορούν να ανακτηθούν από αλλού. Ο αποστολέας κάθε συναλλαγής, που είναι ο
 προσφέρων στο \code{BidPlaced}, ο αποδέκτης στο \code{BidAccepted} και ο απορρίπτων στο
 \code{BidRejected}, καταγράφεται ήδη στα μεταδεδομένα του συμβάντος από τον κόμβο και δεν
@@ -357,7 +380,7 @@ witness} \code{MARKETPLACE\_NFT} (Ενότητα~\ref{sec:otw}) και με αυ
 \toprule
 Συμβάν & \en{Module} & Πεδία \\
 \midrule
-\code{NftMinted} & \code{marketplace\_nft} & \code{nft\_id} \\
+\code{NftMinted} & \code{car}, \code{house}, \code{ticket} & \code{nft\_id} \\
 \code{BidPlaced} & \code{barter} & \code{bid\_id}, \code{offered\_type}, \code{requested\_type}, \code{offered\_count}, \code{offered\_sui}, \code{requested\_count}, \code{target\_nft\_id} \\
 \code{BidAccepted} & \code{barter} & \code{bid\_id} \\
 \code{BidCancelled} & \code{barter} & \code{bid\_id} \\
@@ -371,7 +394,7 @@ witness} \code{MARKETPLACE\_NFT} (Ενότητα~\ref{sec:otw}) και με αυ
 κειμένου. Ο κώδικας του σφάλματος είναι ο αριθμός που βλέπει η εφαρμογή και ο εξερευνητής,
 ενώ το μήνυμα, όπως «\en{A bid must offer at least one NFT or some SUI}», ενσωματώνεται
 στο μεταγλωττισμένο πακέτο και εμφανίζεται από τα εργαλεία που το υποστηρίζουν. Όλοι
-εγείρονται από το \code{barter}· το \code{marketplace\_nft} δεν έχει καμία συνθήκη
+εγείρονται από το \code{barter}· τα \en{modules} των συλλογών δεν έχουν καμία συνθήκη
 αποτυχίας. Η στήλη «Συνάρτηση» δείχνει πού εγείρεται ο καθένας.
 
 \begin{table}[H]
@@ -505,19 +528,22 @@ witness} \code{MARKETPLACE\_NFT} (Ενότητα~\ref{sec:otw}) και με αυ
 \section{Έλεγχοι}
 \label{sec:tests}
 
-Η σουίτα περιλαμβάνει 21 ελέγχους μονάδας γραμμένους με το \code{sui::test\_scenario}, που
+Η σουίτα περιλαμβάνει 25 ελέγχους μονάδας γραμμένους με το \code{sui::test\_scenario}, που
 προσομοιώνει διαδοχικές συναλλαγές διαφορετικών αποστολέων. Οι 18 ασκούν το \code{barter}
 με δύο τύπους που ορίζονται μόνο για τους ελέγχους, \code{Sword} και \code{Shield}, οι
-οποίοι δεν έχουν καμία σχέση μεταξύ τους ούτε με τον \code{MarketplaceNFT}. Με αυτόν τον
+οποίοι δεν έχουν καμία σχέση μεταξύ τους ούτε με τις συλλογές της εφαρμογής. Με αυτόν τον
 τρόπο οι έλεγχοι επαληθεύουν ακριβώς τον ισχυρισμό του τίτλου της εργασίας: ότι η
-ανταλλαγή λειτουργεί μεταξύ αντικειμένων διαφορετικών τύπων. Οι υπόλοιποι τρεις ασκούν το
-\code{marketplace\_nft}.
+ανταλλαγή λειτουργεί μεταξύ αντικειμένων διαφορετικών τύπων. Οι υπόλοιποι επτά ασκούν τα
+\en{modules} των συλλογών (Πίνακας~\ref{tab:tests-nft}), και ο τελευταίος επαναλαμβάνει τον ίδιο ισχυρισμό με τους
+τύπους της εφαρμογής: ανταλλάσσει δύο \code{House} με ένα \code{Car}.
 
 \subsection{Το σκηνικό των ελέγχων}
 
-Οι δύο ψευδο-τύποι, το σκηνικό και όλες οι βοηθητικές συναρτήσεις ζουν σε ξεχωριστό
-\en{module} ελέγχων, το \code{barter\_fixture}, ώστε κάθε έλεγχος να δηλώνει μόνο τη δική
-του διαφορά. Το σκηνικό είναι μια δομή χωρίς ικανότητες που περιτυλίγει το
+Οι έλεγχοι των συλλογών είναι σύντομοι: καλούν το \code{test\_scenario} απευθείας, με
+λίγες δικές τους βοηθητικές συναρτήσεις. Για τους 18 ελέγχους του \code{barter}, οι δύο
+ψευδο-τύποι, το σκηνικό και όλες οι βοηθητικές συναρτήσεις ζουν σε ξεχωριστό \en{module}
+ελέγχων, το \code{barter\_fixture}, ώστε κάθε έλεγχος να δηλώνει μόνο τη δική του
+διαφορά. Το σκηνικό είναι μια δομή χωρίς ικανότητες που περιτυλίγει το
 \code{Scenario}· η έλλειψη \code{drop} υποχρεώνει κάθε έλεγχο να τερματίσει ρητά με
 \code{end()}, άρα κανένα σενάριο δεν μένει μισοτελειωμένο. Δύο μακροεντολές,
 \code{next\_tx!} και \code{ctx!}, είναι ο μόνος τρόπος προώθησης των συναλλαγών και
@@ -573,24 +599,32 @@ witness} \code{MARKETPLACE\_NFT} (Ενότητα~\ref{sec:otw}) και με αυ
 
 \begin{table}[H]
 \centering
-\caption{Οι έλεγχοι του \en{module} \tn{marketplace\_\allowbreak{}nft}}
+\caption{Οι έλεγχοι των \en{modules} των συλλογών}
 \label{tab:tests-nft}
 \footnotesize
 \begin{tabular}{rp{7.2cm}p{5.4cm}}
 \toprule
 \# & Έλεγχος & Σενάριο \\
 \midrule
-1 & \tn{mint\_\allowbreak{}returns\_\allowbreak{}an\_\allowbreak{}nft\_\allowbreak{}with\_\allowbreak{}the\_\allowbreak{}given\_\allowbreak{}metadata} & και τα πέντε πεδία, συν το \code{NftMinted} \\
-2 & \tn{init\_\allowbreak{}hands\_\allowbreak{}the\_\allowbreak{}publisher\_\allowbreak{}and\_\allowbreak{}display\_\allowbreak{}to\_\allowbreak{}the\_\allowbreak{}deployer} & \code{Publisher} και \code{Display} στον εκδότη \\
-3 & \tn{two\_\allowbreak{}minted\_\allowbreak{}nfts\_\allowbreak{}can\_\allowbreak{}be\_\allowbreak{}bartered\_\allowbreak{}for\_\allowbreak{}one\_\allowbreak{}in\_\allowbreak{}a\_\allowbreak{}single\_\allowbreak{}ptb\_\allowbreak{}style\_\allowbreak{}flow} & \tn{mint} και \tn{place\_\allowbreak{}bid} στην ίδια συναλλαγή, έπειτα αποδοχή \\
+\multicolumn{3}{l}{\emph{Δημιουργία}} \\
+1 & \tn{car\_\allowbreak{}mint\_\allowbreak{}returns\_\allowbreak{}a\_\allowbreak{}car\_\allowbreak{}with\_\allowbreak{}the\_\allowbreak{}given\_\allowbreak{}metadata} & και τα τέσσερα πεδία του \code{Car}, συν το \code{NftMinted} του \code{car} \\
+2 & \tn{house\_\allowbreak{}mint\_\allowbreak{}returns\_\allowbreak{}a\_\allowbreak{}house\_\allowbreak{}with\_\allowbreak{}the\_\allowbreak{}given\_\allowbreak{}metadata} & το ίδιο για τον \code{House} \\
+3 & \tn{ticket\_\allowbreak{}mint\_\allowbreak{}returns\_\allowbreak{}a\_\allowbreak{}ticket\_\allowbreak{}with\_\allowbreak{}the\_\allowbreak{}given\_\allowbreak{}metadata} & το ίδιο για τον \code{Ticket} \\
+\multicolumn{3}{l}{\emph{Αρχικοποίηση}} \\
+4 & \tn{car\_\allowbreak{}init\_\allowbreak{}hands\_\allowbreak{}the\_\allowbreak{}publisher\_\allowbreak{}and\_\allowbreak{}display\_\allowbreak{}to\_\allowbreak{}the\_\allowbreak{}deployer} & \code{Publisher} και \code{Display<Car>} στον εκδότη \\
+5 & \tn{house\_\allowbreak{}init\_\allowbreak{}hands\_\allowbreak{}the\_\allowbreak{}publisher\_\allowbreak{}and\_\allowbreak{}display\_\allowbreak{}to\_\allowbreak{}the\_\allowbreak{}deployer} & \code{Publisher} και \code{Display<House>} στον εκδότη \\
+6 & \tn{ticket\_\allowbreak{}init\_\allowbreak{}hands\_\allowbreak{}the\_\allowbreak{}publisher\_\allowbreak{}and\_\allowbreak{}display\_\allowbreak{}to\_\allowbreak{}the\_\allowbreak{}deployer} & \code{Publisher} και \code{Display<Ticket>} στον εκδότη \\
+\multicolumn{3}{l}{\emph{Ανταλλαγή μεταξύ συλλογών}} \\
+7 & \tn{two\_\allowbreak{}houses\_\allowbreak{}can\_\allowbreak{}be\_\allowbreak{}bartered\_\allowbreak{}for\_\allowbreak{}one\_\allowbreak{}car\_\allowbreak{}in\_\allowbreak{}a\_\allowbreak{}single\_\allowbreak{}ptb\_\allowbreak{}style\_\allowbreak{}flow} & \tn{mint} δύο \code{House} και \tn{place\_\allowbreak{}bid<House,\allowbreak{} Car>} στην ίδια συναλλαγή, έπειτα αποδοχή με ένα \code{Car} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Δώδεκα έλεγχοι καλύπτουν επιτυχείς διαδρομές και εννέα αποτυχίες. Κάθε αποτυχία
+Δεκαέξι έλεγχοι καλύπτουν επιτυχείς διαδρομές και εννέα αποτυχίες. Κάθε αποτυχία
 δηλώνεται με \code{\#[expected\_failure(abort\_code = \ldots, location = \ldots)]}, που
 απαιτεί να συμβεί με τον συγκεκριμένο κωδικό και στο συγκεκριμένο \en{module}. Και οι
-επτά κωδικοί σφαλμάτων έχουν τον δικό τους έλεγχο. Δύο έλεγχοι (5 και 12) παρέχουν
+επτά κωδικοί σφαλμάτων έχουν τον δικό τους έλεγχο. Στον Πίνακα~\ref{tab:tests}, δύο
+έλεγχοι (5 και 12) παρέχουν
 ταυτόχρονα δύο άκυρες εισόδους και επαληθεύουν ποιος έλεγχος εγείρεται πρώτος, αφού η
 σειρά των ελέγχων είναι μέρος της συμπεριφοράς που βλέπουν οι εφαρμογές. Οι έλεγχοι
 συμβάντων δεν μετρούν απλώς τα συμβάντα· ο έλεγχος~2 διαβάζει και τα επτά πεδία του
@@ -603,9 +637,9 @@ witness} \code{MARKETPLACE\_NFT} (Ενότητα~\ref{sec:otw}) και με αυ
 \label{sec:deployment}
 
 Το πακέτο δημοσιεύεται με την εντολή \code{sui client publish}. Η δημοσίευση δημιουργεί
-τέσσερα αντικείμενα: το ίδιο το πακέτο, που είναι αμετάβλητο· το \code{Publisher} και το
-\code{Display} που δημιούργησε η \code{init}· και το \code{UpgradeCap}, που επιτρέπει στον
-εκδότη να δημοσιεύσει νεότερη έκδοση. Η αλυσίδα εργαλείων καταγράφει τη διεύθυνση του
+οκτώ αντικείμενα: το ίδιο το πακέτο, που είναι αμετάβλητο· ένα \code{Publisher} και ένα
+\code{Display} για καθεμία από τις τρεις συλλογές, που δημιούργησαν οι \code{init} τους·
+και το \code{UpgradeCap}, που επιτρέπει στον εκδότη να δημοσιεύσει νεότερη έκδοση. Η αλυσίδα εργαλείων καταγράφει τη διεύθυνση του
 πακέτου ανά δίκτυο στο αρχείο \code{Published.toml}.
 
 \subsection{Ροή ανάπτυξης ανά δίκτυο}

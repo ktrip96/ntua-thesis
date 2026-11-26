@@ -4,12 +4,12 @@ import { Badge } from "@/components/ui/badge";
 import { RarityPill, RarityDot } from "@/components/nft/Rarity";
 import { NFTImage } from "@/components/nft/NFTImage";
 import { AddressLink } from "@/components/ExplorerLink";
-import { collectionMeta } from "@/config/catalog";
+import { collectionLabel } from "@/config/catalog";
 import { cn } from "@/lib/utils";
-import type { MarketplaceNFT } from "@/types";
+import type { Nft } from "@/types";
 
 interface NFTCardProps {
-  nft: MarketplaceNFT;
+  nft: Nft;
   variant?: "market" | "compact";
   currentAddress?: string;
   canBid?: boolean;
@@ -30,7 +30,7 @@ export function NFTCard({
   escrowed = false,
 }: NFTCardProps) {
   const isOwned = !!currentAddress && nft.owner === currentAddress;
-  const collectionLabel = collectionMeta(nft.collection)?.label ?? nft.collection;
+  const collection = collectionLabel(nft.type);
   const interactive = !!onClick;
 
   if (variant === "compact") {
@@ -68,7 +68,7 @@ export function NFTCard({
         </div>
         <div className="px-2 pb-1.5 pt-2.5">
           <div className="truncate text-[13px] font-semibold">{nft.name || "Unnamed NFT"}</div>
-          <div className="mt-px text-[11px] text-fg-subtle">{collectionLabel}</div>
+          <div className="mt-px text-[11px] text-fg-subtle">{collection}</div>
         </div>
       </div>
     );
@@ -88,7 +88,7 @@ export function NFTCard({
       <div className="flex flex-1 flex-col gap-2.5 px-2.5 pb-2.5 pt-3">
         <div className="flex items-center justify-between gap-2">
           <span className="truncate text-[15px] font-semibold">{nft.name || "Unnamed NFT"}</span>
-          <span className="shrink-0 text-[11px] text-fg-subtle">{collectionLabel}</span>
+          <span className="shrink-0 text-[11px] text-fg-subtle">{collection}</span>
         </div>
         <AddressLink address={nft.owner} objectId={nft.id} text={isOwned ? "you" : undefined} />
         <div className="mt-auto pt-0.5">

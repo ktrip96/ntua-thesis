@@ -15,7 +15,7 @@ import { useAcceptBid } from "@/hooks/useAcceptBid";
 import { useRejectBid } from "@/hooks/useRejectBid";
 import { useCancelBid } from "@/hooks/useCancelBid";
 import { receivedSummary, type EnrichedBid } from "@/lib/bidEnriched";
-import type { MarketplaceNFT } from "@/types";
+import type { Nft } from "@/types";
 
 export function MyNFTsPage() {
   const account = useCurrentAccount();
@@ -27,7 +27,7 @@ export function MyNFTsPage() {
   const { rejectBid, isPending: isRejecting } = useRejectBid();
   const { cancelBid, isPending: isCancelling } = useCancelBid();
 
-  const [selectedNft, setSelectedNft] = useState<MarketplaceNFT | null>(null);
+  const [selectedNft, setSelectedNft] = useState<Nft | null>(null);
   const [pending, setPending] = useState<{ id: string; action: "accept" | "reject" } | null>(null);
 
   useEffect(() => {
@@ -39,7 +39,7 @@ export function MyNFTsPage() {
   const escrow = useMemo(() => {
     const ownedIds = new Set((nfts ?? []).map((n) => n.id));
     const byNftId = new Map<string, EnrichedBid>();
-    const escrowed: MarketplaceNFT[] = [];
+    const escrowed: Nft[] = [];
     for (const entry of placed ?? []) {
       for (const nft of entry.offeredNfts) {
         if (ownedIds.has(nft.id) || byNftId.has(nft.id)) continue;
@@ -75,7 +75,7 @@ export function MyNFTsPage() {
   const handleAccept = (entry: EnrichedBid) => {
     if (!selectedNft) return;
     setPending({ id: entry.bid.id, action: "accept" });
-    acceptBid(entry.bid.id, [selectedNft.id], {
+    acceptBid(entry.bid, [selectedNft.id], {
       description: receivedSummary(entry),
       onSuccess: () => setSelectedNft(null),
     });
@@ -84,11 +84,11 @@ export function MyNFTsPage() {
   const handleReject = (entry: EnrichedBid) => {
     if (!selectedNft) return;
     setPending({ id: entry.bid.id, action: "reject" });
-    rejectBid(entry.bid.id, selectedNft.id);
+    rejectBid(entry.bid, selectedNft.id);
   };
 
   const handleCancel = (entry: EnrichedBid) => {
-    cancelBid(entry.bid.id, () => setSelectedNft(null));
+    cancelBid(entry.bid, () => setSelectedNft(null));
   };
 
   const count = nfts?.length ?? 0;

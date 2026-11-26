@@ -3,9 +3,9 @@ import { RarityPill } from "@/components/nft/Rarity";
 import { AddressLink } from "@/components/ExplorerLink";
 import { SuiMark } from "@/components/bid/TradePills";
 import { formatSui } from "@/lib/bidFields";
-import type { MarketplaceNFT } from "@/types";
+import type { Nft } from "@/types";
 
-export function NFTRow({ nft, size = 48 }: { nft: MarketplaceNFT; size?: number }) {
+export function NFTRow({ nft, size = 48 }: { nft: Nft; size?: number }) {
   return (
     <div className="flex items-center gap-3">
       <span
@@ -43,7 +43,7 @@ export function AssetPanel({
 }: {
   label: string;
   tone: "neutral" | "ube" | "dragonfruit";
-  nfts: MarketplaceNFT[];
+  nfts: Nft[];
   mist: string | bigint;
   emptyText?: string;
 }) {

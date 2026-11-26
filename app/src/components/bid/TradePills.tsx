@@ -2,14 +2,14 @@ import type { ReactNode } from "react";
 import { ArrowsLeftRight } from "@phosphor-icons/react";
 import { NFTImage } from "@/components/nft/NFTImage";
 import { cn } from "@/lib/utils";
-import type { MarketplaceNFT } from "@/types";
+import type { Nft } from "@/types";
 
 export function AvatarStack({
   nfts,
   size = 24,
   className,
 }: {
-  nfts: MarketplaceNFT[];
+  nfts: Nft[];
   size?: number;
   className?: string;
 }) {
@@ -46,7 +46,7 @@ export function OfferPill({
   size = "md",
 }: {
   tone?: Tone;
-  nfts?: MarketplaceNFT[];
+  nfts?: Nft[];
   children: ReactNode;
   className?: string;
   size?: "sm" | "md";

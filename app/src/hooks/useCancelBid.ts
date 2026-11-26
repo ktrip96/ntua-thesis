@@ -1,23 +1,24 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Transaction } from "@mysten/sui/transactions";
-import { BARTER_MODULE, NFT_TYPE } from "@/config/constants";
+import { BARTER_MODULE } from "@/config/constants";
 import { useTransactionMutation } from "@/hooks/useTransactionMutation";
 import { friendlyError } from "@/lib/errors";
 import { toast } from "sonner";
 import { useTxToast } from "@/components/TxToast";
+import type { BidObject } from "@/types";
 
 export function useCancelBid() {
   const { mutate, isPending } = useTransactionMutation();
   const queryClient = useQueryClient();
   const txToast = useTxToast();
 
-  const cancelBid = (bidObjectId: string, onSuccess?: () => void) => {
+  const cancelBid = (bid: BidObject, onSuccess?: () => void) => {
     const tx = new Transaction();
 
     tx.moveCall({
       target: `${BARTER_MODULE}::cancel_bid`,
-      typeArguments: [NFT_TYPE, NFT_TYPE],
-      arguments: [tx.object(bidObjectId)],
+      typeArguments: [bid.offeredType, bid.requestedType],
+      arguments: [tx.object(bid.id)],
     });
 
     mutate(tx, {

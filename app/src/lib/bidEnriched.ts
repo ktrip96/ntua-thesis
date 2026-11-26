@@ -1,11 +1,12 @@
 import type { ClientWithCoreApi, SuiClientTypes } from "@mysten/sui/client";
+import { normalizeStructTag, parseStructTag } from "@mysten/sui/utils";
 import { parseOfferedSui, parseOptionalId } from "@/lib/bidFields";
-import type { BidObject, MarketplaceNFT } from "@/types";
+import type { BidObject, Nft } from "@/types";
 
 export interface EnrichedBid {
   bid: BidObject;
-  targetNft: MarketplaceNFT | null;
-  offeredNfts: MarketplaceNFT[];
+  targetNft: Nft | null;
+  offeredNfts: Nft[];
 }
 
 export const OBJECT_INCLUDE = { json: true, display: true } as const;
@@ -37,7 +38,7 @@ function str(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
-export function nftFromObject(obj: ReadObject | Error): MarketplaceNFT | null {
+export function nftFromObject(obj: ReadObject | Error): Nft | null {
   if (obj instanceof Error) return null;
 
   const display = obj.display?.output;
@@ -46,21 +47,18 @@ export function nftFromObject(obj: ReadObject | Error): MarketplaceNFT | null {
   let name = "";
   let description = "";
   let imageUrl = "";
-  let collection = "";
   let rarity = "";
 
   if (display) {
     name = str(display.name);
     description = str(display.description);
     imageUrl = str(display.image_url);
-    collection = str(display.collection);
     rarity = str(display.rarity);
   }
   if (fields) {
     if (!name) name = str(fields.name);
     if (!description) description = str(fields.description);
     if (!imageUrl) imageUrl = str(fields.image_url);
-    if (!collection) collection = str(fields.collection);
     if (!rarity) rarity = str(fields.rarity);
   }
 
@@ -73,7 +71,7 @@ export function nftFromObject(obj: ReadObject | Error): MarketplaceNFT | null {
     description,
     imageUrl,
     owner,
-    collection,
+    type: normalizeStructTag(obj.type),
     rarity,
   };
 }
@@ -82,9 +80,16 @@ export function parseBidObject(obj: ReadObject | Error): BidObject | null {
   if (obj instanceof Error) return null;
   const fields = obj.json;
   if (!fields) return null;
+  // The bartered types are not fields: they are the type parameters of the Bid itself.
+  const [offeredType, requestedType] = parseStructTag(obj.type).typeParams.map((t) =>
+    normalizeStructTag(t),
+  );
+  if (!offeredType || !requestedType) return null;
   return {
     id: obj.objectId,
     bidder: fields.bidder as string,
+    offeredType,
+    requestedType,
     offeredCount: Number(fields.offered_count),
     offeredSui: parseOfferedSui(fields.offered_sui),
     requestedCount: Number(fields.requested_count),
@@ -107,8 +112,8 @@ export async function fetchObjects(
 export async function fetchNfts(
   client: ClientWithCoreApi,
   ids: string[],
-): Promise<Map<string, MarketplaceNFT>> {
-  const out = new Map<string, MarketplaceNFT>();
+): Promise<Map<string, Nft>> {
+  const out = new Map<string, Nft>();
   if (ids.length === 0) return out;
   const objs = await fetchObjects(client, ids);
   for (const obj of objs) {
@@ -121,7 +126,7 @@ export async function fetchNfts(
 export async function fetchOfferedNfts(
   client: ClientWithCoreApi,
   bidId: string,
-): Promise<MarketplaceNFT[]> {
+): Promise<Nft[]> {
   const childIds: string[] = [];
   let cursor: string | null = null;
   try {

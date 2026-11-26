@@ -1,6 +1,6 @@
 import { Ed25519Keypair } from "@mysten/sui/keypairs/ed25519";
 import { Transaction } from "@mysten/sui/transactions";
-import { COIN, NFT, PACKAGE_ID, acceptTx, balance, bidExists, cancelTx, client, exec, fund, mint, owned, ownerOf, place, rejectTx } from "./lib.mjs";
+import { CAR, COIN, HOUSE, PACKAGE_ID, TICKET, acceptTx, balance, bidExists, bidTypes, cancelTx, client, exec, fund, mint, owned, ownerOf, place, rejectTx } from "./lib.mjs";
 
 const results = [];
 const scenario = async (name, fn) => {
@@ -17,9 +17,11 @@ const expectAbort = (err, code) => {
 const alice = new Ed25519Keypair(), bob = new Ed25519Keypair(), carol = new Ed25519Keypair();
 const A = alice.toSuiAddress(), B = bob.toSuiAddress(), C = carol.toSuiAddress();
 await Promise.all([fund(A), fund(B), fund(C)]);
-const a = await mint(alice, ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9", "A10"]);
-const b = await mint(bob, ["B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8"]);
-const c = await mint(carol, ["C1", "C2", "C3"]);
+// Alice holds cars, Bob houses and Carol tickets, so the bids below cross collections;
+// Carol's one house (C3) lets her race Bob for a bid that asks for a house.
+const a = await mint(alice, ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9", "A10"], "car");
+const b = await mint(bob, ["B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8"], "house");
+const c = { ...(await mint(carol, ["C1", "C2", "C4"], "tickets")), ...(await mint(carol, ["C3"], "house")) };
 
 await scenario("place_bid: NFTs only, targeted", async () => {
   const id = await place(alice, [a.A1, a.A2], 0n, b.B1);
@@ -50,7 +52,7 @@ await scenario("place_bid: requested_count 0 -> EInvalidRequestedCount (4)", asy
   try { await place(alice, [a.A3], 0n, b.B1, { requested: 0 }); throw new Error("should have aborted"); } catch (e) { return expectAbort(e, 4); }
 });
 await scenario("untargeted bid: anyone with an NFT of type R can accept", async () => {
-  const id = await place(alice, [a.A3], 0n, null);
+  const id = await place(alice, [a.A3], 0n, null, { requestedType: TICKET });
   await exec(carol, acceptTx(id, [c.C1]));
   assert((await ownerOf(a.A3)) === C, "carol got A3");
   assert((await ownerOf(c.C1)) === A, "alice got C1");
@@ -95,8 +97,9 @@ await scenario("conflicting bids: two bids on B4, accept one, the other follows 
 });
 await scenario("accept_bid on an already-consumed bid fails", async () => {
   const id = await place(alice, [a.A7], 0n, b.B5);
-  await exec(bob, acceptTx(id, [b.B5]));
-  try { await exec(bob, acceptTx(id, [b.B5])); throw new Error("should have failed"); } catch (e) { assert(!/should have/.test(e.message), "second accept rejected"); return "second accept rejected: " + e.message.slice(0, 90); }
+  const types = await bidTypes(id);
+  await exec(bob, acceptTx(id, [b.B5], { types }));
+  try { await exec(bob, acceptTx(id, [b.B5], { types })); throw new Error("should have failed"); } catch (e) { assert(!/should have/.test(e.message), "second accept rejected"); return "second accept rejected: " + e.message.slice(0, 90); }
 });
 await scenario("cancel_bid by non-bidder -> ENotBidder (0); by bidder ok", async () => {
   const id = await place(alice, [a.A8], 300_000_000n, b.B6);
@@ -120,12 +123,13 @@ await scenario("reject_bid by target owner returns assets; wrong NFT -> ENotTarg
   return r + "; reject returned NFT and SUI to bidder";
 });
 await scenario("reject_bid on untargeted bid -> EBidNotTargeted (5)", async () => {
-  const id = await place(alice, [a.A8], 0n, null);
+  const id = await place(alice, [a.A8], 0n, null, { requestedType: HOUSE });
   try { await exec(bob, rejectTx(id, b.B6)); throw new Error("should have aborted"); } catch (e) { const r = expectAbort(e, 5); await exec(alice, cancelTx(id)); return r; }
 });
 await scenario("race: bob and carol accept the same untargeted bid simultaneously -> exactly one wins", async () => {
-  const id = await place(alice, [a.A8], 0n, null);
-  const [rb, rc] = await Promise.allSettled([exec(bob, acceptTx(id, [b.B7])), exec(carol, acceptTx(id, [c.C3]))]);
+  const id = await place(alice, [a.A8], 0n, null, { requestedType: HOUSE });
+  const types = await bidTypes(id);
+  const [rb, rc] = await Promise.allSettled([exec(bob, acceptTx(id, [b.B7], { types })), exec(carol, acceptTx(id, [c.C3], { types }))]);
   const wins = [rb, rc].filter((r) => r.status === "fulfilled").length;
   assert(wins === 1, `exactly one success, got ${wins}`);
   assert(!(await bidExists(id)), "bid gone");
@@ -133,7 +137,7 @@ await scenario("race: bob and carol accept the same untargeted bid simultaneousl
   return `${rb.status === "fulfilled" ? "bob" : "carol"} won; loser failed with: ${loser.reason.message.slice(0, 80)}`;
 });
 await scenario("target NFT locked in another bid: bid cannot be accepted/rejected until released; cancel works", async () => {
-  const bobBid = await place(bob, [b.B8], 0n, null);
+  const bobBid = await place(bob, [b.B8], 0n, null, { requestedType: CAR });
   const aliceBid = await place(alice, [a.A9], 0n, b.B8);
   let blocked = false;
   try { await exec(bob, acceptTx(aliceBid, [b.B8])); } catch { blocked = true; }
@@ -144,30 +148,29 @@ await scenario("target NFT locked in another bid: bid cannot be accepted/rejecte
   return "stuck while escrowed, works after bob cancelled his own bid";
 });
 await scenario("bidder accepts their own bid (self-trade) is allowed and harmless", async () => {
-  const id = await place(alice, [a.A10], 100_000_000n, null);
   const other = (await owned(A)).find((o) => o.id !== a.A10);
+  const id = await place(alice, [a.A10], 100_000_000n, null, { requestedType: other.type });
   await exec(alice, acceptTx(id, [other.id]));
   assert((await ownerOf(a.A10)) === A && (await ownerOf(other.id)) === A, "everything back with alice");
   return "allowed; all assets and SUI end up back with alice";
 });
-await scenario("cross-type generics: Bid<MarketplaceNFT, Coin<SUI>> accepted with a coin object", async () => {
+await scenario("cross-type generics: Bid<Car, Coin<SUI>> accepted with a coin object", async () => {
   const fresh = await mint(alice, ["X1"]);
-  const id = await place(alice, [fresh.X1], 0n, null, { types: [NFT, COIN] });
+  const id = await place(alice, [fresh.X1], 0n, null, { requestedType: COIN });
   const tx = new Transaction();
   const [coin] = tx.splitCoins(tx.gas, [1_000_000_000n]);
   const vec = tx.makeMoveVec({ type: COIN, elements: [coin] });
-  tx.moveCall({ target: `${PACKAGE_ID}::barter::accept_bid`, typeArguments: [NFT, COIN], arguments: [tx.object(id), vec] });
+  tx.moveCall({ target: `${PACKAGE_ID}::barter::accept_bid`, typeArguments: [CAR, COIN], arguments: [tx.object(id), vec] });
   const before = await balance(A);
   await exec(bob, tx);
   assert((await ownerOf(fresh.X1)) === B, "bob got the NFT");
   assert((await balance(A)) - before === 1_000_000_000n, "alice got exactly 1 SUI");
   return "NFT-for-coin swap via generics, no contract change";
 });
-await scenario("accept_bid with mismatched type arguments is rejected by the VM", async () => {
+await scenario("a Bid<Car, House> cannot be accepted with a Ticket: the VM rejects the other collection", async () => {
   const fresh = await mint(alice, ["X2"]);
-  const id = await place(alice, [fresh.X2], 0n, null);
-  const bobsNft = (await owned(B))[0].id;
-  try { await exec(bob, acceptTx(id, [bobsNft], { types: [NFT, COIN], counterType: NFT })); throw new Error("should have failed"); }
+  const id = await place(alice, [fresh.X2], 0n, null, { requestedType: HOUSE });
+  try { await exec(carol, acceptTx(id, [c.C4], { types: [CAR, TICKET] })); throw new Error("should have failed"); }
   catch (e) { assert(!/should have|correct sender/.test(e.message), "failure is about types: " + e.message.slice(0, 120)); await exec(alice, cancelTx(id)); return "rejected: " + e.message.slice(0, 120); }
 });
 

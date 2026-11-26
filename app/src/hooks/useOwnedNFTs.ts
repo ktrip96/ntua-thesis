@@ -1,40 +1,53 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCurrentClient } from "@mysten/dapp-kit-react";
-import { NFT_TYPE } from "@/config/constants";
+import { COLLECTIONS } from "@/config/catalog";
 import { OBJECT_INCLUDE, nftFromObject } from "@/lib/bidEnriched";
-import type { SuiClientTypes } from "@mysten/sui/client";
-import type { MarketplaceNFT } from "@/types";
+import type { ClientWithCoreApi, SuiClientTypes } from "@mysten/sui/client";
+import type { Nft } from "@/types";
+
+async function listOwnedOfType(
+  client: ClientWithCoreApi,
+  owner: string,
+  type: string,
+): Promise<Nft[]> {
+  const nfts: Nft[] = [];
+  let cursor: string | null = null;
+
+  do {
+    const page: SuiClientTypes.ListOwnedObjectsResponse<
+      typeof OBJECT_INCLUDE
+    > = await client.core.listOwnedObjects({
+      owner,
+      type,
+      include: OBJECT_INCLUDE,
+      cursor,
+    });
+
+    for (const obj of page.objects) {
+      const nft = nftFromObject(obj);
+      if (nft) nfts.push({ ...nft, owner });
+    }
+
+    cursor = page.hasNextPage ? page.cursor : null;
+  } while (cursor);
+
+  return nfts;
+}
 
 export function useOwnedNFTs(address: string | undefined) {
   const client = useCurrentClient();
 
   return useQuery({
     queryKey: ["ownedNFTs", address],
-    queryFn: async (): Promise<MarketplaceNFT[]> => {
+    queryFn: async (): Promise<Nft[]> => {
       if (!address) return [];
 
-      const nfts: MarketplaceNFT[] = [];
-      let cursor: string | null = null;
+      // The node filters owned objects by one type, so each collection is its own query.
+      const perCollection = await Promise.all(
+        COLLECTIONS.map((c) => listOwnedOfType(client, address, c.type)),
+      );
 
-      do {
-        const page: SuiClientTypes.ListOwnedObjectsResponse<
-          typeof OBJECT_INCLUDE
-        > = await client.core.listOwnedObjects({
-          owner: address,
-          type: NFT_TYPE,
-          include: OBJECT_INCLUDE,
-          cursor,
-        });
-
-        for (const obj of page.objects) {
-          const nft = nftFromObject(obj);
-          if (nft) nfts.push({ ...nft, owner: address });
-        }
-
-        cursor = page.hasNextPage ? page.cursor : null;
-      } while (cursor);
-
-      return nfts;
+      return perCollection.flat();
     },
     enabled: !!address,
   });

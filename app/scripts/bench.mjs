@@ -5,7 +5,8 @@ import { Transaction } from "@mysten/sui/transactions";
 import { requestSuiFromFaucetV2 } from "@mysten/sui/faucet";
 
 const PACKAGE_ID = readFileSync(new URL("../.env", import.meta.url), "utf8").match(/VITE_PACKAGE_ID=(0x[0-9a-f]+)/)[1];
-const NFT = `${PACKAGE_ID}::marketplace_nft::MarketplaceNFT`;
+// Bidders hold cars and owners hold houses, so every bid is a cross-collection Bid<Car, House>.
+const CAR = `${PACKAGE_ID}::car::Car`, HOUSE = `${PACKAGE_ID}::house::House`;
 const BID_PLACED = `${PACKAGE_ID}::barter::BidPlaced`;
 const client = new SuiJsonRpcClient({ network: "localnet", url: "http://127.0.0.1:9000" });
 const IMG = "https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=600&h=600&fit=crop";
@@ -26,10 +27,10 @@ async function exec(kp, tx, opts = {}) {
   const g = r.Transaction.effects.gasUsed;
   return { tx: r.Transaction, execMs, totalMs: Date.now() - t0, computation: Number(g.computationCost), storage: Number(g.storageCost), rebate: Number(g.storageRebate), net: Number(g.computationCost) + Number(g.storageCost) - Number(g.storageRebate) };
 }
-async function owned(a) { const out = []; let cursor = null; do { const p = await client.core.listOwnedObjects({ owner: a, type: NFT, cursor }); out.push(...p.objects.map(o => o.objectId)); cursor = p.hasNextPage ? p.cursor : null; } while (cursor); return out; }
-function mintTx(n, to) { const tx = new Transaction(); const m = Array.from({ length: n }, (_, i) => tx.moveCall({ target: `${PACKAGE_ID}::marketplace_nft::mint`, arguments: [`Bench ${i}`, "Stress-test asset", IMG, "car", "common"].map(s => tx.pure.string(s)) })); tx.transferObjects(m, to); return tx; }
-function placeTx(ids, mist, target) { const tx = new Transaction(); const v = tx.makeMoveVec({ type: NFT, elements: ids.map(id => tx.object(id)) }); const [c] = tx.splitCoins(tx.gas, [mist]); tx.moveCall({ target: `${PACKAGE_ID}::barter::place_bid`, typeArguments: [NFT, NFT], arguments: [v, c, tx.pure.u64(1), tx.pure.option("id", target)] }); return tx; }
-function acceptTx(bid, ids) { const tx = new Transaction(); const v = tx.makeMoveVec({ type: NFT, elements: ids.map(id => tx.object(id)) }); tx.moveCall({ target: `${PACKAGE_ID}::barter::accept_bid`, typeArguments: [NFT, NFT], arguments: [tx.object(bid), v] }); return tx; }
+async function owned(a, type) { const out = []; let cursor = null; do { const p = await client.core.listOwnedObjects({ owner: a, type, cursor }); out.push(...p.objects.map(o => o.objectId)); cursor = p.hasNextPage ? p.cursor : null; } while (cursor); return out; }
+function mintTx(n, to, module = "car") { const tx = new Transaction(); const m = Array.from({ length: n }, (_, i) => tx.moveCall({ target: `${PACKAGE_ID}::${module}::mint`, arguments: [`Bench ${i}`, "Stress-test asset", IMG, "common"].map(s => tx.pure.string(s)) })); tx.transferObjects(m, to); return tx; }
+function placeTx(ids, mist, target) { const tx = new Transaction(); const v = tx.makeMoveVec({ type: CAR, elements: ids.map(id => tx.object(id)) }); const [c] = tx.splitCoins(tx.gas, [mist]); tx.moveCall({ target: `${PACKAGE_ID}::barter::place_bid`, typeArguments: [CAR, HOUSE], arguments: [v, c, tx.pure.u64(1), tx.pure.option("id", target)] }); return tx; }
+function acceptTx(bid, ids) { const tx = new Transaction(); const v = tx.makeMoveVec({ type: HOUSE, elements: ids.map(id => tx.object(id)) }); tx.moveCall({ target: `${PACKAGE_ID}::barter::accept_bid`, typeArguments: [CAR, HOUSE], arguments: [tx.object(bid), v] }); return tx; }
 const bidIdOf = (t) => t.events.find(e => e.eventType.endsWith("::BidPlaced")).json.bid_id;
 
 const rich = new Ed25519Keypair(); const R = rich.toSuiAddress();
@@ -51,9 +52,9 @@ async function fanOut(n, suiEach) {
   const [alice, bob] = await fanOut(2, 600);
   for (const n of [1, 5, 10, 25, 50, 100, 250, 500]) {
    try {
-    const target = (await (async () => { await exec(bob, mintTx(1, bob.toSuiAddress())); return (await owned(bob.toSuiAddress())).at(-1); })());
+    const target = (await (async () => { await exec(bob, mintTx(1, bob.toSuiAddress(), "house")); return (await owned(bob.toSuiAddress(), HOUSE)).at(-1); })());
     await exec(alice, mintTx(n, alice.toSuiAddress()));
-    const ids = (await owned(alice.toSuiAddress())).slice(0, n);
+    const ids = (await owned(alice.toSuiAddress(), CAR)).slice(0, n);
     const p = await exec(alice, placeTx(ids, 0n, target));
     const bid = bidIdOf(p.tx);
     const a = await exec(bob, acceptTx(bid, [target]));
@@ -75,10 +76,10 @@ async function fanOut(n, suiEach) {
 {
   const N = 100;
   const bidders = await fanOut(N, 3), owners = await fanOut(N, 3);
-  await Promise.all([...bidders, ...owners].map(kp => exec(kp, mintTx(1, kp.toSuiAddress()), { noWait: true })));
+  await Promise.all([...bidders.map(kp => exec(kp, mintTx(1, kp.toSuiAddress()), { noWait: true })), ...owners.map(kp => exec(kp, mintTx(1, kp.toSuiAddress(), "house"), { noWait: true }))]);
   await sleep(1500);
-  const bNft = await Promise.all(bidders.map(kp => owned(kp.toSuiAddress()).then(x => x[0])));
-  const oNft = await Promise.all(owners.map(kp => owned(kp.toSuiAddress()).then(x => x[0])));
+  const bNft = await Promise.all(bidders.map(kp => owned(kp.toSuiAddress(), CAR).then(x => x[0])));
+  const oNft = await Promise.all(owners.map(kp => owned(kp.toSuiAddress(), HOUSE).then(x => x[0])));
   let t0 = Date.now();
   const placed = await Promise.allSettled(bidders.map((kp, i) => exec(kp, placeTx([bNft[i]], 0n, oNft[i]), { noWait: true })));
   const placeWall = Date.now() - t0;
@@ -102,20 +103,20 @@ async function fanOut(n, suiEach) {
   const alice = (await fanOut(1, 50))[0];
   for (const k of [2, 5, 10, 20]) {
     const racers = await fanOut(k, 2);
-    await Promise.all(racers.map(kp => exec(kp, mintTx(1, kp.toSuiAddress()), { noWait: true })));
+    await Promise.all(racers.map(kp => exec(kp, mintTx(1, kp.toSuiAddress(), "house"), { noWait: true })));
     await sleep(1200);
-    const nfts = await Promise.all(racers.map(kp => owned(kp.toSuiAddress()).then(x => x[0])));
+    const nfts = await Promise.all(racers.map(kp => owned(kp.toSuiAddress(), HOUSE).then(x => x[0])));
     const rounds = 3; let wins = 0, losses = 0, anomalies = 0; const errs = {};
     for (let r = 0; r < rounds; r++) {
       await exec(alice, mintTx(1, alice.toSuiAddress()));
-      const mine = (await owned(alice.toSuiAddress())).at(-1);
+      const mine = (await owned(alice.toSuiAddress(), CAR)).at(-1);
       const bid = bidIdOf((await exec(alice, placeTx([mine], 0n, null))).tx);
       const res = await Promise.allSettled(racers.map((kp, i) => exec(kp, acceptTx(bid, [nfts[i]]), { noWait: true })));
       const w = res.filter(x => x.status === "fulfilled").length;
       wins += w; losses += res.length - w; if (w !== 1) anomalies++;
       for (const x of res) if (x.status === "rejected") { const key = String(x.reason.message).replace(/0x[0-9a-f]+/g, "<id>").slice(0, 70); errs[key] = (errs[key] ?? 0) + 1; }
       const winner = res.findIndex(x => x.status === "fulfilled");
-      if (winner >= 0) { await client.core.waitForTransaction({ digest: res[winner].value.tx.digest }); await sleep(300); await exec(racers[winner], mintTx(1, racers[winner].toSuiAddress())); nfts[winner] = (await owned(racers[winner].toSuiAddress()))[0]; }
+      if (winner >= 0) { await client.core.waitForTransaction({ digest: res[winner].value.tx.digest }); await sleep(300); await exec(racers[winner], mintTx(1, racers[winner].toSuiAddress(), "house")); nfts[winner] = (await owned(racers[winner].toSuiAddress(), HOUSE))[0]; }
     }
     results.contention.push({ k, rounds, winsPerRound: wins / rounds, totalLosses: losses, anomalies, errors: errs });
     log(`contention k=${k}: wins/round ${wins / rounds}, anomalies ${anomalies}, errors ${JSON.stringify(errs)}`);
@@ -123,8 +124,8 @@ async function fanOut(n, suiEach) {
 }
 
 {
-  const owner = (await fanOut(1, 50))[0]; await exec(owner, mintTx(1, owner.toSuiAddress()));
-  const target = (await owned(owner.toSuiAddress()))[0];
+  const owner = (await fanOut(1, 50))[0]; await exec(owner, mintTx(1, owner.toSuiAddress(), "house"));
+  const target = (await owned(owner.toSuiAddress(), HOUSE))[0];
   const spam = await fanOut(50, 20);
   async function receivedQueryMs() {
     const t0 = Date.now();

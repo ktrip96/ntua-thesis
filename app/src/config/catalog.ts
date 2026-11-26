@@ -1,3 +1,6 @@
+import { normalizeStructTag, parseStructTag } from "@mysten/sui/utils";
+import { PACKAGE_ID } from "@/config/constants";
+
 export type Collection = "car" | "house" | "tickets";
 export type Rarity = "common" | "uncommon" | "rare";
 
@@ -16,16 +19,29 @@ export interface CollectionMeta {
   label: string;
   singular: string;
   tagline: string;
+  module: string;
+  type: string;
+}
+
+// Every collection is its own Move module and NFT type; listing one here is all the dApp needs.
+function onChain(moduleName: string, struct: string) {
+  const module = `${PACKAGE_ID}::${moduleName}`;
+  return { module, type: normalizeStructTag(`${module}::${struct}`) };
 }
 
 export const COLLECTIONS: CollectionMeta[] = [
-  { id: "car", label: "Cars", singular: "car", tagline: "Sedans to supercars" },
-  { id: "house", label: "Houses", singular: "house", tagline: "Cottages to mansions" },
-  { id: "tickets", label: "Tickets", singular: "ticket", tagline: "Screenings to festivals" },
+  { id: "car", label: "Cars", singular: "car", tagline: "Sedans to supercars", ...onChain("car", "Car") },
+  { id: "house", label: "Houses", singular: "house", tagline: "Cottages to mansions", ...onChain("house", "House") },
+  { id: "tickets", label: "Tickets", singular: "ticket", tagline: "Screenings to festivals", ...onChain("ticket", "Ticket") },
 ];
 
-export function collectionMeta(id: string): CollectionMeta | undefined {
-  return COLLECTIONS.find((c) => c.id === id);
+export function collectionMeta(id: Collection): CollectionMeta {
+  return COLLECTIONS.find((c) => c.id === id)!;
+}
+
+// Bids may carry NFTs of types the catalog does not list; those are labelled by struct name.
+export function collectionLabel(type: string): string {
+  return COLLECTIONS.find((c) => c.type === type)?.label ?? parseStructTag(type).name;
 }
 
 export function collectionHeroImage(id: Collection): string {

@@ -11,7 +11,7 @@ import { rarityTier } from "@/components/nft/Rarity";
 import { PlaceBidDialog } from "@/components/bid/PlaceBidDialog";
 import { useMarketplaceNFTs } from "@/hooks/useMarketplaceNFTs";
 import { COLLECTIONS, RARITY_ORDER, type Collection } from "@/config/catalog";
-import type { MarketplaceNFT } from "@/types";
+import type { Nft } from "@/types";
 
 const isValidCollection = (id: string | undefined): id is Collection =>
   COLLECTIONS.some((c) => c.id === id);
@@ -20,7 +20,7 @@ export function CollectionPage() {
   const account = useCurrentAccount();
   const { collection } = useParams<{ collection: string }>();
   const { data: nfts, isLoading } = useMarketplaceNFTs();
-  const [bidTarget, setBidTarget] = useState<MarketplaceNFT | null>(null);
+  const [bidTarget, setBidTarget] = useState<Nft | null>(null);
   const rarity = useRarityFilter();
 
   if (!isValidCollection(collection)) {
@@ -28,7 +28,7 @@ export function CollectionPage() {
   }
 
   const meta = COLLECTIONS.find((c) => c.id === collection)!;
-  const inCollection = (nfts ?? []).filter((nft) => nft.collection === collection);
+  const inCollection = (nfts ?? []).filter((nft) => nft.type === meta.type);
   const filtered = inCollection.filter((nft) => rarity.matches(rarityTier(nft.rarity)));
   const counts = Object.fromEntries(
     RARITY_ORDER.map((tier) => [tier, inCollection.filter((nft) => rarityTier(nft.rarity) === tier).length]),

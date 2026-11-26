@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright";
 import { Ed25519Keypair } from "@mysten/sui/keypairs/ed25519";
+import { Transaction } from "@mysten/sui/transactions";
 import * as lib from "./lib.mjs";
 const { APP, SHOT_DIR, IMG, acceptTx, balance, bidExists, cancelTx, client, exec, fund, liveBidIdsOf, mint, owned, ownerOf, placeTx, rejectTx, bidIdOf } = lib;
 
@@ -96,16 +97,23 @@ await scenario("U3 collection: own cards say 'You own this', others 'Place a bid
   return `2 owned, ${biddable} biddable`;
 });
 
-await scenario("U4a bid NFT-only via Skip (Common Sedan -> Bob Supercar)", async () => {
+await scenario("U4a cross-collection bid, NFT-only via Skip (Rare Mansion -> Bob Supercar); other collections lock", async () => {
   await cardFor("Bob Supercar").getByRole("button", { name: "Place a bid" }).click();
   await page.getByRole("button", { name: "Skip" }).click();
-  await page.getByRole("checkbox", { name: /Common Sedan/ }).click();
+  await page.getByRole("checkbox", { name: /Rare Mansion/ }).first().click();
+  const sedan = page.getByRole("checkbox", { name: /Common Sedan/ });
+  assert((await sedan.getAttribute("aria-disabled")) === "true", "cars lock once a house is picked");
+  await sedan.click({ force: true });
+  assert((await sedan.getAttribute("aria-checked")) === "false", "a locked row stays unchecked");
   await page.getByRole("button", { name: "Review trade" }).click();
   await page.getByRole("button", { name: "Place bid" }).click();
   await toastWait(/Bid placed/);
   await toastsGone();
-  assert((await ownerOf(idByName("Common Sedan"))) !== ME, "sedan escrowed");
-  return "escrowed";
+  assert((await owned(ME)).filter((o) => o.name === "Rare Mansion").length === 2, "one mansion escrowed");
+  const [bidId] = await liveBidIdsOf(ME);
+  const [offeredType, requestedType] = await lib.bidTypes(bidId);
+  assert(offeredType.endsWith("::house::House") && requestedType.endsWith("::car::Car"), `Bid<House, Car>, got ${offeredType} / ${requestedType}`);
+  return "escrowed in a Bid<House, Car>";
 });
 await scenario("U4b bid SUI-only 0.5 (-> Bob Mansion)", async () => {
   await openCollection("Houses");
@@ -182,7 +190,7 @@ await scenario("U6 My NFTs: 2 locked, dialog, link to My bids", async () => {
 
 my = Object.fromEntries((await owned(ME)).map((o) => [o.id, o.name]));
 const X = idByName("Uncommon Coupe"); const Y = mansions.find((id) => my[id]);
-const bidBobX = await sdkBid(bob, [b["Bob Sedan"]], 0n, X);
+const bidBobX = await sdkBid(bob, [b["Bob Mansion"]], 0n, X);
 const bidCarolX = await sdkBid(carol, [c["Carol Sedan"]], 250_000_000n, X);
 const bidBobY = await sdkBid(bob, [b["Bob Coupe"]], 0n, Y);
 await scenario("U7a Received tab shows 3 incoming; My NFTs badges 2 + 1", async () => {
@@ -201,7 +209,7 @@ await scenario("U7b accept Bob's bid on Coupe from My NFTs; Carol's conflicting 
   await bobRow.getByRole("button", { name: "Accept trade" }).click();
   await toastWait(/Trade complete/); await toastsGone(); await settleQueries();
   assert((await ownerOf(X)) === B, "coupe went to bob");
-  assert((await ownerOf(b["Bob Sedan"])) === ME, "bob sedan arrived");
+  assert((await ownerOf(b["Bob Mansion"])) === ME, "bob's house arrived for my car");
   assert(await bidExists(bidCarolX), "carol's bid still on chain");
   await nav("My bids"); await settleQueries();
   assert(/1/.test(await page.getByRole("tab", { name: /Received/ }).textContent()), "received now 1");
@@ -220,7 +228,7 @@ await scenario("U7c reject Bob's bid on Mansion from My bids > Received", async 
 });
 
 const placed = await liveBidIdsOf(ME);
-await scenario("U8a Bob accepts my NFT-only bid: My bids updates, Supercar arrives, Sedan gone", async () => {
+await scenario("U8a Bob accepts my NFT-only bid: My bids updates, Supercar arrives, Mansion gone", async () => {
   const withTargets = await Promise.all(placed.map(async (id) => ({ id, json: (await client.core.getObject({ objectId: id, include: { json: true } })).object.json })));
   const supercarBid = withTargets.find((x) => x.json.target_nft_id === b["Bob Supercar"]).id;
   await exec(bob, acceptTx(supercarBid, [b["Bob Supercar"]]));
@@ -256,6 +264,26 @@ await scenario("U9 stale incoming bid (cancelled by bidder while on screen): Acc
   findings.push("Stale-bid toast text: " + desc);
   await toastsGone();
   return desc.slice(0, 120);
+});
+
+await scenario("U9b types outside the catalog: a Bid<Coin<SUI>, House> on my Mansion is listed and rejectable; a bid asking for another type than its target's is hidden", async () => {
+  const tx = new Transaction();
+  const [offeredCoin, noSui] = tx.splitCoins(tx.gas, [300_000_000n, 0n]);
+  const vec = tx.makeMoveVec({ type: lib.COIN, elements: [offeredCoin] });
+  tx.moveCall({ target: `${lib.PACKAGE_ID}::barter::place_bid`, typeArguments: [lib.COIN, lib.HOUSE], arguments: [vec, noSui, tx.pure.u64(1), tx.pure.option("id", Y)] });
+  const foreign = bidIdOf(await exec(carol, tx));
+  const unacceptable = await bidIdOf(await exec(carol, placeTx([c["Carol Pass"]], 0n, Y, { requestedType: lib.CAR })));
+  await nav("My NFTs"); await nav("My bids"); await page.getByRole("tab", { name: /Received/ }).click(); await settleQueries();
+  assert(/1/.test(await page.getByRole("tab", { name: /Received/ }).textContent()), "only the acceptable bid is listed: " + (await page.getByRole("tab", { name: /Received/ }).textContent()));
+  const card = await expandCard("targeting Rare Mansion");
+  const before = await balance(C);
+  await card.getByRole("button", { name: "Reject", exact: true }).click();
+  await toastWait(/Bid rejected/); await toastsGone(); await settleQueries();
+  assert(!(await bidExists(foreign)), "foreign-type bid rejected from the UI");
+  assert((await balance(C)) - before === 300_000_000n, "the offered coin went back to carol");
+  assert(await bidExists(unacceptable), "the unacceptable bid is still on chain, just not listed");
+  await exec(carol, cancelTx(unacceptable));
+  return "listed, rejected through the UI with the bid's own types; malformed bid hidden";
 });
 
 await scenario("U10 mobile 390px: nav, mint chips, My NFTs sheet, bid flow steps", async () => {

@@ -48,10 +48,11 @@ export function useReceivedBids(address: string | undefined) {
       ];
       const targetLookup = await fetchNfts(client, targetIds);
 
+      // A bid that requests another type than its target's can never be accepted, so it is noise.
       const myReceived = bids.filter((b) => {
         if (!b.targetNftId) return false;
         const nft = targetLookup.get(b.targetNftId);
-        return !!nft && nft.owner === address;
+        return !!nft && nft.owner === address && nft.type === b.requestedType;
       });
 
       if (myReceived.length === 0) return [];

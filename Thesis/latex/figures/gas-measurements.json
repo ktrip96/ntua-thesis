@@ -1,139 +1,139 @@
 {
   "referenceGasPrice": "1000",
-  "avgIndexedMs": 502,
-  "minIndexedMs": 433,
-  "maxIndexedMs": 539,
-  "avgExecMs": 198,
+  "avgIndexedMs": 557,
+  "minIndexedMs": 427,
+  "maxIndexedMs": 770,
+  "avgExecMs": 162,
   "rows": [
     {
       "label": "mint x1",
       "commands": 1,
       "computation": 1000000,
-      "storage": 3321200,
+      "storage": 3116000,
       "rebate": 978120,
-      "net": 3343080,
-      "execMs": 198,
-      "indexedMs": 500
+      "net": 3137880,
+      "execMs": 168,
+      "indexedMs": 770
     },
     {
       "label": "mint x3",
       "commands": 3,
       "computation": 1000000,
-      "storage": 7987600,
+      "storage": 7372000,
       "rebate": 978120,
-      "net": 8009480,
-      "execMs": 221,
-      "indexedMs": 526
+      "net": 7393880,
+      "execMs": 122,
+      "indexedMs": 724
     },
     {
       "label": "mint x10",
       "commands": 10,
       "computation": 1000000,
-      "storage": 24320000,
+      "storage": 22268000,
       "rebate": 978120,
-      "net": 24341880,
-      "execMs": 217,
-      "indexedMs": 523
+      "net": 22289880,
+      "execMs": 125,
+      "indexedMs": 427
     },
     {
       "label": "place_bid: SUI only",
       "commands": 3,
       "computation": 1000000,
-      "storage": 3914000,
+      "storage": 3594800,
       "rebate": 978120,
-      "net": 3935880,
-      "execMs": 145,
-      "indexedMs": 448
+      "net": 3616680,
+      "execMs": 133,
+      "indexedMs": 435
     },
     {
       "label": "place_bid: 1 NFT",
       "commands": 3,
       "computation": 1000000,
-      "storage": 9082000,
-      "rebate": 3287988,
-      "net": 6794012,
-      "execMs": 173,
-      "indexedMs": 477
+      "storage": 8557600,
+      "rebate": 3084840,
+      "net": 6472760,
+      "execMs": 163,
+      "indexedMs": 766
     },
     {
       "label": "place_bid: 3 NFTs",
       "commands": 3,
       "computation": 1000000,
-      "storage": 19418000,
-      "rebate": 7907724,
-      "net": 12510276,
-      "execMs": 172,
-      "indexedMs": 474
+      "storage": 18483200,
+      "rebate": 7298280,
+      "net": 12184920,
+      "execMs": 225,
+      "indexedMs": 527
     },
     {
       "label": "place_bid: 3 NFTs + SUI",
       "commands": 3,
       "computation": 1000000,
-      "storage": 19418000,
-      "rebate": 7907724,
-      "net": 12510276,
-      "execMs": 172,
-      "indexedMs": 474
+      "storage": 18483200,
+      "rebate": 7298280,
+      "net": 12184920,
+      "execMs": 218,
+      "indexedMs": 522
     },
     {
       "label": "accept_bid: SUI only",
       "commands": 2,
       "computation": 1000000,
-      "storage": 4309200,
-      "rebate": 6184728,
-      "net": -875528,
-      "execMs": 130,
-      "indexedMs": 433
+      "storage": 4134400,
+      "rebate": 5695668,
+      "net": -561268,
+      "execMs": 141,
+      "indexedMs": 443
     },
     {
       "label": "accept_bid: 1 NFT",
       "commands": 2,
       "computation": 1000000,
-      "storage": 5654400,
-      "rebate": 11301048,
-      "net": -4646648,
-      "execMs": 233,
-      "indexedMs": 539
+      "storage": 5274400,
+      "rebate": 10608840,
+      "net": -4334440,
+      "execMs": 166,
+      "indexedMs": 468
     },
     {
       "label": "accept_bid: 3 NFTs",
       "commands": 2,
       "computation": 1000000,
-      "storage": 10320800,
-      "rebate": 21533688,
-      "net": -10212888,
-      "execMs": 230,
-      "indexedMs": 536
+      "storage": 9530400,
+      "rebate": 20435184,
+      "net": -9904784,
+      "execMs": 137,
+      "indexedMs": 438
     },
     {
       "label": "accept_bid: 3 NFTs + SUI",
       "commands": 2,
       "computation": 1000000,
-      "storage": 11308800,
-      "rebate": 21533688,
-      "net": -9224888,
-      "execMs": 231,
-      "indexedMs": 534
+      "storage": 10518400,
+      "rebate": 20435184,
+      "net": -8916784,
+      "execMs": 162,
+      "indexedMs": 766
     },
     {
       "label": "reject_bid: 1 NFT",
       "commands": 1,
       "computation": 1000000,
-      "storage": 5654400,
-      "rebate": 11301048,
-      "net": -4646648,
-      "execMs": 224,
-      "indexedMs": 528
+      "storage": 5274400,
+      "rebate": 10608840,
+      "net": -4334440,
+      "execMs": 216,
+      "indexedMs": 521
     },
     {
       "label": "cancel_bid: 1 NFT",
       "commands": 1,
       "computation": 1000000,
-      "storage": 3321200,
-      "rebate": 8991180,
-      "net": -4669980,
-      "execMs": 231,
-      "indexedMs": 534
+      "storage": 3116000,
+      "rebate": 8472024,
+      "net": -4356024,
+      "execMs": 133,
+      "indexedMs": 435
     }
   ]
 }

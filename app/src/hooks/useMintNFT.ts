@@ -1,8 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Transaction } from "@mysten/sui/transactions";
 import { useCurrentAccount } from "@mysten/dapp-kit-react";
-import { NFT_MODULE } from "@/config/constants";
-import type { CatalogItem } from "@/config/catalog";
+import { collectionMeta, type CatalogItem } from "@/config/catalog";
 import { useTransactionMutation } from "@/hooks/useTransactionMutation";
 import { friendlyError } from "@/lib/errors";
 import { toast } from "sonner";
@@ -17,16 +16,16 @@ export function useMintNFT() {
   const mint = (item: CatalogItem, quantity: number, onSettled?: () => void) => {
     if (!account) return;
     const tx = new Transaction();
+    const { module } = collectionMeta(item.collection);
 
     // `mint` returns the NFT; the PTB delivers the batch to the sender.
     const minted = Array.from({ length: quantity }, () =>
       tx.moveCall({
-        target: `${NFT_MODULE}::mint`,
+        target: `${module}::mint`,
         arguments: [
           tx.pure.string(item.name),
           tx.pure.string(item.description),
           tx.pure.string(item.imageUrl),
-          tx.pure.string(item.collection),
           tx.pure.string(item.rarity),
         ],
       }),

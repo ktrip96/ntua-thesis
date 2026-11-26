@@ -3,6 +3,7 @@ import { SuiJsonRpcClient } from "@mysten/sui/jsonRpc";
 import { SuiGrpcClient } from "@mysten/sui/grpc";
 import { Transaction } from "@mysten/sui/transactions";
 import { getFaucetHost, requestSuiFromFaucetV2 } from "@mysten/sui/faucet";
+import { normalizeStructTag, parseStructTag } from "@mysten/sui/utils";
 
 export const NETWORK = process.env.NETWORK ?? "localnet";
 if (!["localnet", "devnet", "testnet"].includes(NETWORK)) throw new Error(`NETWORK must be localnet, devnet or testnet (got ${NETWORK})`);
@@ -17,7 +18,11 @@ function packageIdFor(network) {
 }
 
 export const PACKAGE_ID = process.env.PACKAGE_ID ?? packageIdFor(NETWORK);
-export const NFT = `${PACKAGE_ID}::marketplace_nft::MarketplaceNFT`;
+export const CAR = `${PACKAGE_ID}::car::Car`;
+export const HOUSE = `${PACKAGE_ID}::house::House`;
+export const TICKET = `${PACKAGE_ID}::ticket::Ticket`;
+// Each collection is its own Move type, keyed here by the dApp's collection id.
+export const TYPES = { car: CAR, house: HOUSE, tickets: TICKET };
 export const COIN = "0x2::coin::Coin<0x2::sui::SUI>";
 export const BID_PLACED = `${PACKAGE_ID}::barter::BidPlaced`;
 export const APP = process.env.APP_URL ?? "http://localhost:5174";
@@ -55,7 +60,8 @@ export async function fund(address) {
   throw new Error("faucet did not fund " + address);
 }
 
-export async function exec(signer, tx, { noWait = false } = {}) {
+export async function exec(signer, txOrPromise, { noWait = false } = {}) {
+  const tx = await txOrPromise;
   tx.setSenderIfNotSet(signer.toSuiAddress());
   const r = await client.core.signAndExecuteTransaction({ transaction: tx, signer, include: { effects: true, events: true } });
   if (r.$kind === "FailedTransaction") throw new Error("FailedTransaction: " + (r.FailedTransaction.status.error?.message ?? JSON.stringify(r.FailedTransaction.status)));
@@ -65,35 +71,43 @@ export async function exec(signer, tx, { noWait = false } = {}) {
 
 export async function owned(address) {
   const out = [];
-  let cursor = null;
-  do {
-    const page = await client.core.listOwnedObjects({ owner: address, type: NFT, include: { json: true }, cursor });
-    out.push(...page.objects.map((o) => ({ id: o.objectId, name: o.json?.name })));
-    cursor = page.hasNextPage ? page.cursor : null;
-  } while (cursor);
+  for (const type of Object.values(TYPES)) {
+    let cursor = null;
+    do {
+      const page = await client.core.listOwnedObjects({ owner: address, type, include: { json: true }, cursor });
+      out.push(...page.objects.map((o) => ({ id: o.objectId, name: o.json?.name, type })));
+      cursor = page.hasNextPage ? page.cursor : null;
+    } while (cursor);
+  }
   return out;
 }
+
+export const typeOf = async (id) => normalizeStructTag((await client.core.getObject({ objectId: id })).object.type);
+// A bid's two collections are the type parameters of its `Bid<Offered, Requested>` object.
+export const bidTypes = async (bidId) => parseStructTag(await typeOf(bidId)).typeParams.map((t) => normalizeStructTag(t));
 
 export const balance = async (address) => BigInt((await client.core.getBalance({ owner: address })).balance.balance);
 export const ownerOf = async (id) => { const o = await client.core.getObject({ objectId: id }); return o.object.owner.AddressOwner ?? o.object.owner.$kind; };
 export const bidExists = async (id) => { try { return !!(await client.core.getObject({ objectId: id })).object; } catch { return false; } };
 export const bidIdOf = (t) => t.events?.find((e) => e.eventType.endsWith("::BidPlaced"))?.json.bid_id;
 
-export function mintTx(specs, recipient) {
+// Names outside the catalog are minted into `fallback`, the collection id of a test asset.
+export function mintTx(specs, recipient, fallback = "car") {
   const tx = new Transaction();
   const minted = specs.map((spec) => {
     const [name, description, image, collection, rarity] = typeof spec === "string"
-      ? [spec, ...(CATALOG[spec] ?? ["Verification asset", IMG.car, "car", "common"])]
+      ? [spec, ...(CATALOG[spec] ?? ["Verification asset", IMG[fallback], fallback, "common"])]
       : spec;
-    return tx.moveCall({ target: `${PACKAGE_ID}::marketplace_nft::mint`, arguments: [name, description, image, collection, rarity].map((s) => tx.pure.string(s)) });
+    const module = TYPES[collection].split("::").slice(0, 2).join("::");
+    return tx.moveCall({ target: `${module}::mint`, arguments: [name, description, image, rarity].map((s) => tx.pure.string(s)) });
   });
   tx.transferObjects(minted, recipient);
   return tx;
 }
 
-export async function mint(kp, specs) {
+export async function mint(kp, specs, fallback) {
   const before = new Set((await owned(kp.toSuiAddress())).map((o) => o.id));
-  await exec(kp, mintTx(specs, kp.toSuiAddress()));
+  await exec(kp, mintTx(specs, kp.toSuiAddress(), fallback));
   const fresh = (await owned(kp.toSuiAddress())).filter((o) => !before.has(o.id));
   const used = new Set();
   return Object.fromEntries(specs.map((spec) => {
@@ -104,11 +118,16 @@ export async function mint(kp, specs) {
   }));
 }
 
-export function placeTx(offeredIds, mist, targetId, { requested = 1, types = [NFT, NFT], offeredType = NFT } = {}) {
+// The types default to those of the objects involved; a SUI-only bid borrows the requested
+// type for `Offered`, and an untargeted bid must name `requestedType` itself.
+export async function placeTx(offeredIds, mist, targetId, { requested = 1, offeredType, requestedType } = {}) {
+  requestedType ??= targetId ? await typeOf(targetId) : undefined;
+  if (!requestedType) throw new Error("an untargeted bid needs requestedType");
+  offeredType ??= offeredIds.length ? await typeOf(offeredIds[0]) : requestedType;
   const tx = new Transaction();
   const vec = tx.makeMoveVec({ type: offeredType, elements: offeredIds.map((id) => tx.object(id)) });
   const [coin] = tx.splitCoins(tx.gas, [mist]);
-  tx.moveCall({ target: `${PACKAGE_ID}::barter::place_bid`, typeArguments: types, arguments: [vec, coin, tx.pure.u64(requested), tx.pure.option("id", targetId)] });
+  tx.moveCall({ target: `${PACKAGE_ID}::barter::place_bid`, typeArguments: [offeredType, requestedType], arguments: [vec, coin, tx.pure.u64(requested), tx.pure.option("id", targetId)] });
   return tx;
 }
 
@@ -116,22 +135,24 @@ export async function place(kp, offeredIds, mist, targetId, opts) {
   return bidIdOf(await exec(kp, placeTx(offeredIds, mist, targetId, opts)));
 }
 
-export function acceptTx(bidId, counterIds, { types = [NFT, NFT], counterType = NFT } = {}) {
+// `types` defaults to the bid's own; pass it to submit a call for a bid that is already gone.
+export async function acceptTx(bidId, counterIds, { types, counterType } = {}) {
+  types ??= await bidTypes(bidId);
   const tx = new Transaction();
-  const vec = tx.makeMoveVec({ type: counterType, elements: counterIds.map((id) => tx.object(id)) });
+  const vec = tx.makeMoveVec({ type: counterType ?? types[1], elements: counterIds.map((id) => tx.object(id)) });
   tx.moveCall({ target: `${PACKAGE_ID}::barter::accept_bid`, typeArguments: types, arguments: [tx.object(bidId), vec] });
   return tx;
 }
 
-export function cancelTx(bidId) {
+export async function cancelTx(bidId) {
   const tx = new Transaction();
-  tx.moveCall({ target: `${PACKAGE_ID}::barter::cancel_bid`, typeArguments: [NFT, NFT], arguments: [tx.object(bidId)] });
+  tx.moveCall({ target: `${PACKAGE_ID}::barter::cancel_bid`, typeArguments: await bidTypes(bidId), arguments: [tx.object(bidId)] });
   return tx;
 }
 
-export function rejectTx(bidId, nftId) {
+export async function rejectTx(bidId, nftId) {
   const tx = new Transaction();
-  tx.moveCall({ target: `${PACKAGE_ID}::barter::reject_bid`, typeArguments: [NFT, NFT], arguments: [tx.object(bidId), tx.object(nftId)] });
+  tx.moveCall({ target: `${PACKAGE_ID}::barter::reject_bid`, typeArguments: await bidTypes(bidId), arguments: [tx.object(bidId), tx.object(nftId)] });
   return tx;
 }
 

@@ -15,10 +15,10 @@ import { SwapGlyph } from "@/components/bid/TradePills";
 import { AssetPanel } from "@/components/bid/AssetRows";
 import { truncateAddress } from "@/lib/utils";
 import type { EnrichedBid } from "@/lib/bidEnriched";
-import type { MarketplaceNFT } from "@/types";
+import type { Nft } from "@/types";
 
 interface EscrowedNftDialogProps {
-  nft: MarketplaceNFT | null;
+  nft: Nft | null;
   entry: EnrichedBid | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;

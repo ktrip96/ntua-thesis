@@ -5,15 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { NFTImage } from "@/components/nft/NFTImage";
 import { useMarketplaceNFTs } from "@/hooks/useMarketplaceNFTs";
-import { COLLECTIONS, collectionHeroImage, type Collection } from "@/config/catalog";
+import { COLLECTIONS, collectionHeroImage } from "@/config/catalog";
 
 const STEPS = ["Mint free NFTs", "Make an offer on anything you like", "Owner accepts, you swap"];
 
 export function MarketplacePage() {
   const { data: nfts, isLoading } = useMarketplaceNFTs();
 
-  const countFor = (collection: Collection) =>
-    (nfts ?? []).filter((nft) => nft.collection === collection).length;
+  const countFor = (type: string) => (nfts ?? []).filter((nft) => nft.type === type).length;
 
   return (
     <div className="flex flex-col gap-6 sm:gap-8">
@@ -47,7 +46,7 @@ export function MarketplacePage() {
             <div className="relative h-[150px] bg-bg-muted sm:h-[230px]">
               <NFTImage src={collectionHeroImage(coll.id)} alt={coll.label} />
               <Badge variant="dark" className="absolute right-3 top-3 px-[11px] py-0.5 tabular-nums">
-                {isLoading ? "…" : `${countFor(coll.id)} minted`}
+                {isLoading ? "…" : `${countFor(coll.type)} minted`}
               </Badge>
             </div>
             <div className="flex items-center justify-between gap-2.5 px-4 pb-4 pt-3.5 sm:px-5 sm:pb-5 sm:pt-[18px]">

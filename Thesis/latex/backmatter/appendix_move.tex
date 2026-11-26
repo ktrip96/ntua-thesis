@@ -1,16 +1,18 @@
 \chapter{Πηγαίος κώδικας του έξυπνου συμβολαίου}
 \label{app:move}
-Παρατίθενται τα δύο \en{modules} του πακέτου \code{nft\_barter}, όπως δημοσιεύθηκαν στο
-δίκτυο, καθώς και το σκηνικό των ελέγχων. Οι ίδιοι οι 21 έλεγχοι περιλαμβάνονται στο
-αποθετήριο, στα αρχεία \code{barter\_tests.move} και
-\code{marketplace\_nft\_tests.move} του καταλόγου \code{tests}· ένας από αυτούς
-παρατίθεται στο Απόσπασμα~\ref{lst:test-example}.
-
-\section{marketplace\_nft.move}
-\lstinputlisting[language=Move,caption={Το \en{module} \code{marketplace\_nft}}]{\nftsrc}
+Παρατίθενται το \en{module} \code{barter} του πακέτου \code{nft\_barter} και το
+\en{module} \code{car}, όπως δημοσιεύθηκαν στο δίκτυο, καθώς και το σκηνικό των ελέγχων.
+Τα \en{modules} \code{house} και \code{ticket} διαφέρουν από το \code{car} μόνο στα
+ονόματα του τύπου και του \en{one-time witness} και δεν επαναλαμβάνονται. Οι ίδιοι οι 25
+έλεγχοι περιλαμβάνονται στο αποθετήριο, στα αρχεία \code{barter\_tests.move} και
+\code{collection\_tests.move} του καταλόγου \code{tests}· ένας από αυτούς παρατίθεται στο
+Απόσπασμα~\ref{lst:test-example}.
 
 \section{barter.move}
 \lstinputlisting[language=Move,caption={Το \en{module} \code{barter}}]{\bartersrc}
+
+\section{car.move}
+\lstinputlisting[language=Move,caption={Το \en{module} \code{car}}]{\nftsrc}
 
 \section{barter\_fixture.move}
 \lstinputlisting[language=Move,caption={Το σκηνικό των ελέγχων}]{\fixturesrc}

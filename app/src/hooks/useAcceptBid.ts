@@ -1,10 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Transaction } from "@mysten/sui/transactions";
-import { BARTER_MODULE, NFT_TYPE } from "@/config/constants";
+import { BARTER_MODULE } from "@/config/constants";
 import { useTransactionMutation } from "@/hooks/useTransactionMutation";
 import { friendlyError } from "@/lib/errors";
 import { toast } from "sonner";
 import { useTxToast } from "@/components/TxToast";
+import type { BidObject } from "@/types";
 
 interface AcceptOptions {
   description?: string;
@@ -16,16 +17,16 @@ export function useAcceptBid() {
   const queryClient = useQueryClient();
   const txToast = useTxToast();
 
-  const acceptBid = (bidObjectId: string, counterNftIds: string[], options: AcceptOptions = {}) => {
+  const acceptBid = (bid: BidObject, counterNftIds: string[], options: AcceptOptions = {}) => {
     const tx = new Transaction();
 
     const nftArgs = counterNftIds.map((id) => tx.object(id));
-    const vec = tx.makeMoveVec({ type: NFT_TYPE, elements: nftArgs });
+    const vec = tx.makeMoveVec({ type: bid.requestedType, elements: nftArgs });
 
     tx.moveCall({
       target: `${BARTER_MODULE}::accept_bid`,
-      typeArguments: [NFT_TYPE, NFT_TYPE],
-      arguments: [tx.object(bidObjectId), vec],
+      typeArguments: [bid.offeredType, bid.requestedType],
+      arguments: [tx.object(bid.id), vec],
     });
 
     mutate(tx, {

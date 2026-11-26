@@ -1,10 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Transaction } from "@mysten/sui/transactions";
-import { BARTER_MODULE, NFT_TYPE } from "@/config/constants";
+import { BARTER_MODULE } from "@/config/constants";
 import { useTransactionMutation } from "@/hooks/useTransactionMutation";
 import { friendlyError } from "@/lib/errors";
 import { toast } from "sonner";
 import { useTxToast } from "@/components/TxToast";
+import type { Nft } from "@/types";
 
 export function usePlaceBid() {
   const { mutate, isPending } = useTransactionMutation();
@@ -12,23 +13,25 @@ export function usePlaceBid() {
   const txToast = useTxToast();
 
   const placeBid = (
-    offeredNftIds: string[],
+    offered: Nft[],
     offeredSuiMist: bigint,
-    targetNftId: string | null,
+    target: Nft,
     onSuccess?: () => void,
   ) => {
     const tx = new Transaction();
 
-    const nftArgs = offeredNftIds.map((id) => tx.object(id));
-    const offeredVec = tx.makeMoveVec({ type: NFT_TYPE, elements: nftArgs });
+    // A SUI-only bid must still name an Offered type; the target's is as good as any.
+    const offeredType = offered[0]?.type ?? target.type;
+    const nftArgs = offered.map((nft) => tx.object(nft.id));
+    const offeredVec = tx.makeMoveVec({ type: offeredType, elements: nftArgs });
 
     // The contract always takes a Coin<SUI>; a zero split is fine.
     const [suiCoin] = tx.splitCoins(tx.gas, [offeredSuiMist]);
 
     tx.moveCall({
       target: `${BARTER_MODULE}::place_bid`,
-      typeArguments: [NFT_TYPE, NFT_TYPE],
-      arguments: [offeredVec, suiCoin, tx.pure.u64(1), tx.pure.option("id", targetNftId)],
+      typeArguments: [offeredType, target.type],
+      arguments: [offeredVec, suiCoin, tx.pure.u64(1), tx.pure.option("id", target.id)],
     });
 
     mutate(tx, {

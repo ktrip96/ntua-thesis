@@ -1,16 +1,16 @@
 import type { CSSProperties, ReactNode } from "react";
 import { NFTCard } from "./NFTCard";
 import { cn } from "@/lib/utils";
-import type { MarketplaceNFT } from "@/types";
+import type { Nft } from "@/types";
 
 interface NFTGridProps {
-  nfts: MarketplaceNFT[];
+  nfts: Nft[];
   variant?: "market" | "compact";
   isLoading?: boolean;
   currentAddress?: string;
   canBid?: boolean;
-  onBid?: (nft: MarketplaceNFT) => void;
-  onNFTClick?: (nft: MarketplaceNFT) => void;
+  onBid?: (nft: Nft) => void;
+  onNFTClick?: (nft: Nft) => void;
   bidCounts?: Map<string, number>;
   escrowedIds?: Set<string>;
   empty: ReactNode;

@@ -8,8 +8,9 @@ between items of different collections, is not served by existing platforms and,
 attempted at all, requires trusting the counterparty or an intermediary.
 
 This diploma thesis designs and implements a barter marketplace on the Sui blockchain, in
-which a user submits a bid consisting of one or more NFTs from any collection and,
-optionally, an amount of SUI, in exchange for a specific NFT held by another user. The
+which a user submits a bid consisting of one or more NFTs from any one collection and,
+optionally, an amount of SUI, in exchange for a specific NFT held by another user, from the
+same or a different collection. The
 offered assets are escrowed inside a shared \texttt{Bid} object at submission time, so that
 acceptance by the owner of the requested NFT completes the swap atomically and without a
 custodian. The smart contract is written in Move and exploits Sui's object-centric model.

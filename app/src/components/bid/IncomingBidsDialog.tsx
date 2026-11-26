@@ -16,10 +16,10 @@ import { EmptyState } from "@/components/EmptyState";
 import { offerSummary } from "@/lib/bidFields";
 import { truncateAddress, cn } from "@/lib/utils";
 import type { EnrichedBid } from "@/lib/bidEnriched";
-import type { MarketplaceNFT } from "@/types";
+import type { Nft } from "@/types";
 
 interface IncomingBidsDialogProps {
-  nft: MarketplaceNFT | null;
+  nft: Nft | null;
   bids: EnrichedBid[];
   isLoading: boolean;
   open: boolean;
