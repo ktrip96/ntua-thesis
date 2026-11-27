@@ -1,6 +1,5 @@
 import { ArrowUpRight } from "@phosphor-icons/react";
-import { useCurrentNetwork } from "@mysten/dapp-kit-react";
-import { explorerName, explorerUrl, type ExplorerEntity } from "@/lib/explorer";
+import { EXPLORER_NAME, explorerUrl, type ExplorerEntity } from "@/lib/explorer";
 import { cn } from "@/lib/utils";
 
 interface ExplorerLinkProps {
@@ -11,12 +10,11 @@ interface ExplorerLinkProps {
 }
 
 export function ExplorerLink({ id, entity = "object", className, size = "sm" }: ExplorerLinkProps) {
-  const network = useCurrentNetwork();
-  const label = `View on ${explorerName(network)}`;
+  const label = `View on ${EXPLORER_NAME}`;
   const iconClass = size === "xs" ? "size-[11px]" : size === "sm" ? "size-3" : "size-4";
   return (
     <a
-      href={explorerUrl(network, entity, id)}
+      href={explorerUrl(entity, id)}
       target="_blank"
       rel="noreferrer"
       onClick={(e) => e.stopPropagation()}

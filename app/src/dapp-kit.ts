@@ -1,9 +1,11 @@
 import { createDAppKit } from "@mysten/dapp-kit-react";
-import { NETWORKS, createSuiClient } from "./lib/suiClient";
+import { NETWORK, createSuiClient } from "./lib/suiClient";
 
 export const dAppKit = createDAppKit({
-  networks: [...NETWORKS],
-  defaultNetwork: "localnet",
+  networks: [NETWORK],
+  defaultNetwork: NETWORK,
+  // Slush is a hosted web wallet for the public networks; this app runs on localnet only.
+  slushWalletConfig: null,
   enableBurnerWallet: import.meta.env.DEV,
   createClient: createSuiClient,
 });

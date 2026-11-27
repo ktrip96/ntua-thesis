@@ -1,14 +1,12 @@
 import { writeFileSync, existsSync, readFileSync } from "node:fs";
 import { Ed25519Keypair } from "@mysten/sui/keypairs/ed25519";
-import { decodeSuiPrivateKey } from "@mysten/sui/cryptography";
 import { Transaction } from "@mysten/sui/transactions";
-import { FaucetRateLimitError } from "@mysten/sui/faucet";
-import { CATALOG, NETWORK, PACKAGE_ID, balance, bidIdOf, client, exec, fund, log, mintTx, owned, placeTx, short, sleep } from "./lib.mjs";
+import { PACKAGE_ID, balance, bidIdOf, exec, fund, log, mintTx, owned, placeTx, short, sleep } from "./lib.mjs";
 
 const SUI = 1_000_000_000n;
 const PRESENTER = process.env.PRESENTER;
-const WALLET_FILE = new URL(`../.demo-wallets.${NETWORK}.json`, import.meta.url).pathname;
-const PER_WALLET = NETWORK === "localnet" ? 20n * SUI : 1n * SUI;
+const WALLET_FILE = new URL("../.demo-wallets.localnet.json", import.meta.url).pathname;
+const PER_WALLET = 20n * SUI;
 
 const PERSONAS = [
   { name: "Ariadne", mints: ["Rare Supercar", "Common Sedan", "Uncommon Townhouse", "Common Movie Ticket"] },
@@ -19,25 +17,12 @@ const PERSONAS = [
 ];
 
 async function funder() {
-  if (process.env.FUNDER_KEY) {
-    const { secretKey } = decodeSuiPrivateKey(process.env.FUNDER_KEY);
-    const kp = Ed25519Keypair.fromSecretKey(secretKey);
-    log(`funder ${short(kp.toSuiAddress())} from FUNDER_KEY, balance ${Number(await balance(kp.toSuiAddress())) / 1e9} SUI`);
-    return kp;
-  }
   const kp = new Ed25519Keypair();
   const need = PER_WALLET * BigInt(PERSONAS.length) + 2n * SUI;
-  log(`funder ${short(kp.toSuiAddress())} via ${NETWORK} faucet, need ${Number(need) / 1e9} SUI`);
-  for (let attempt = 0; (await balance(kp.toSuiAddress())) < need && attempt < 12; attempt++) {
-    try { await fund(kp.toSuiAddress()); }
-    catch (e) {
-      if (!(e instanceof FaucetRateLimitError)) throw e;
-      log("faucet rate limited, waiting 60 s");
-      await sleep(60_000);
-    }
-  }
+  log(`funder ${short(kp.toSuiAddress())} via the local faucet, need ${Number(need) / 1e9} SUI`);
+  for (let attempt = 0; (await balance(kp.toSuiAddress())) < need && attempt < 12; attempt++) await fund(kp.toSuiAddress());
   const have = await balance(kp.toSuiAddress());
-  if (have < need) throw new Error(`funder has ${Number(have) / 1e9} SUI, needs ${Number(need) / 1e9}; pass FUNDER_KEY=suiprivkey... with a funded ${NETWORK} wallet`);
+  if (have < need) throw new Error(`funder has ${Number(have) / 1e9} SUI, needs ${Number(need) / 1e9}`);
   return kp;
 }
 
@@ -91,11 +76,11 @@ if (PRESENTER) {
 }
 
 const record = {
-  network: NETWORK, packageId: PACKAGE_ID, createdAt: new Date().toISOString(), presenter: PRESENTER ?? null,
-  treasury: { address: treasury.toSuiAddress(), secretKey: process.env.FUNDER_KEY ? "(FUNDER_KEY)" : treasury.getSecretKey() },
+  network: "localnet", packageId: PACKAGE_ID, createdAt: new Date().toISOString(), presenter: PRESENTER ?? null,
+  treasury: { address: treasury.toSuiAddress(), secretKey: treasury.getSecretKey() },
   wallets: wallets.map((w) => ({ name: w.name, address: w.kp.toSuiAddress(), secretKey: w.kp.getSecretKey(), nfts: w.nfts.map((n) => n.name) })),
   bids,
 };
 const previous = existsSync(WALLET_FILE) ? JSON.parse(readFileSync(WALLET_FILE, "utf8")) : [];
 writeFileSync(WALLET_FILE, JSON.stringify([...(Array.isArray(previous) ? previous : [previous]), record], null, 2));
-log(`done: ${wallets.length} wallets, ${wallets.reduce((n, w) => n + w.mints.length, 0)} NFTs, ${bids.length} bids on ${NETWORK}; keys saved to ${WALLET_FILE}`);
+log(`done: ${wallets.length} wallets, ${wallets.reduce((n, w) => n + w.mints.length, 0)} NFTs, ${bids.length} bids on localnet; keys saved to ${WALLET_FILE}`);

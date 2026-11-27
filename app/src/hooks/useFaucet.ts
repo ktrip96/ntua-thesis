@@ -1,20 +1,20 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useCurrentClient, useCurrentNetwork } from "@mysten/dapp-kit-react";
+import { useCurrentClient } from "@mysten/dapp-kit-react";
 import { FaucetRateLimitError, getFaucetHost, requestSuiFromFaucetV2 } from "@mysten/sui/faucet";
 import { formatSui } from "@/lib/bidFields";
+import { NETWORK } from "@/lib/suiClient";
 import { toast } from "sonner";
 import { useTxToast } from "@/components/TxToast";
 
 export function useFaucet() {
   const client = useCurrentClient();
-  const network = useCurrentNetwork();
   const queryClient = useQueryClient();
   const txToast = useTxToast();
 
   const mutation = useMutation({
     mutationFn: async (recipient: string) => {
       const before = BigInt((await client.core.getBalance({ owner: recipient })).balance.balance);
-      const result = await requestSuiFromFaucetV2({ host: getFaucetHost(network), recipient });
+      const result = await requestSuiFromFaucetV2({ host: getFaucetHost(NETWORK), recipient });
       const received = (result.coins_sent ?? []).reduce((sum, c) => sum + BigInt(c.amount), 0n);
       const digest = result.coins_sent?.[0]?.transferTxDigest;
 
@@ -44,5 +44,5 @@ export function useFaucet() {
     },
   });
 
-  return { requestSui: mutation.mutate, isPending: mutation.isPending, network };
+  return { requestSui: mutation.mutate, isPending: mutation.isPending };
 }

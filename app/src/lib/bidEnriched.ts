@@ -19,7 +19,7 @@ export async function listAllEvents(
   const events: SuiClientTypes.EventEntry[] = [];
   let before: string | null = null;
 
-  // gRPC pages can come back short or empty with hasNextPage=true; keep paging.
+  // Trust hasNextPage, not the page size: a short page is not always the last one.
   while (true) {
     const page = await client.core.listEvents({
       filter: { eventType },

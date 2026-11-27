@@ -64,7 +64,7 @@ export function MarketplacePage() {
 
       <section className="flex flex-col gap-3 rounded-2xl bg-gradient-to-r from-ube-100 to-dragonfruit-100 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6 sm:py-[18px]">
         <p className="text-[13.5px] leading-snug text-ube-800 sm:text-[14.5px]">
-          <strong>Nothing to trade yet?</strong> Minting is free and unlimited on this test network.
+          <strong>Nothing to trade yet?</strong> Minting is free and unlimited on this local network.
         </p>
         <Button asChild size="lg" className="w-full sm:w-auto">
           <Link to="/mint">Mint your first NFT</Link>

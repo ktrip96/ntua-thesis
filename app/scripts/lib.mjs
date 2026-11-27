@@ -1,23 +1,17 @@
 import { readFileSync } from "node:fs";
 import { SuiJsonRpcClient } from "@mysten/sui/jsonRpc";
-import { SuiGrpcClient } from "@mysten/sui/grpc";
 import { Transaction } from "@mysten/sui/transactions";
 import { getFaucetHost, requestSuiFromFaucetV2 } from "@mysten/sui/faucet";
 import { normalizeStructTag, parseStructTag } from "@mysten/sui/utils";
 
-export const NETWORK = process.env.NETWORK ?? "localnet";
-if (!["localnet", "devnet", "testnet"].includes(NETWORK)) throw new Error(`NETWORK must be localnet, devnet or testnet (got ${NETWORK})`);
-
-function packageIdFor(network) {
+function localPackageId() {
   const toml = readFileSync(new URL("../../Published.toml", import.meta.url), "utf8");
-  const block = toml.split(/^\[/m).find((b) => b.startsWith(`published.${network}]`));
+  const block = toml.split(/^\[/m).find((b) => b.startsWith("published.localnet]"));
   const fromToml = block?.match(/published-at = "(0x[0-9a-f]+)"/)?.[1];
-  if (fromToml) return fromToml;
-  if (network === "localnet") return readFileSync(new URL("../.env", import.meta.url), "utf8").match(/VITE_PACKAGE_ID=(0x[0-9a-f]+)/)[1];
-  throw new Error(`No [published.${network}] entry in Published.toml; publish the package there first`);
+  return fromToml ?? readFileSync(new URL("../.env", import.meta.url), "utf8").match(/VITE_PACKAGE_ID=(0x[0-9a-f]+)/)[1];
 }
 
-export const PACKAGE_ID = process.env.PACKAGE_ID ?? packageIdFor(NETWORK);
+export const PACKAGE_ID = process.env.PACKAGE_ID ?? localPackageId();
 export const CAR = `${PACKAGE_ID}::car::Car`;
 export const HOUSE = `${PACKAGE_ID}::house::House`;
 export const TICKET = `${PACKAGE_ID}::ticket::Ticket`;
@@ -26,10 +20,8 @@ export const TYPES = { car: CAR, house: HOUSE, tickets: TICKET };
 export const COIN = "0x2::coin::Coin<0x2::sui::SUI>";
 export const BID_PLACED = `${PACKAGE_ID}::barter::BidPlaced`;
 export const APP = process.env.APP_URL ?? "http://localhost:5174";
-export const FAUCET = getFaucetHost(NETWORK);
-export const client = NETWORK === "localnet"
-  ? new SuiJsonRpcClient({ network: "localnet", url: "http://127.0.0.1:9000" })
-  : new SuiGrpcClient({ network: NETWORK, baseUrl: `https://fullnode.${NETWORK}.sui.io:443` });
+export const FAUCET = getFaucetHost("localnet");
+export const client = new SuiJsonRpcClient({ network: "localnet", url: "http://127.0.0.1:9000" });
 export const THESIS_FIGURES = new URL("../../Thesis/latex/figures/", import.meta.url).pathname;
 export const SHOT_DIR = new URL("../../.verify-shots/", import.meta.url).pathname;
 

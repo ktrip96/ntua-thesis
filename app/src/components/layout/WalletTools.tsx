@@ -8,7 +8,7 @@ import { formatSui } from "@/lib/bidFields";
 export function WalletTools() {
   const account = useCurrentAccount();
   const { data: balance, isLoading } = useSuiBalance(account?.address);
-  const { requestSui, isPending, network } = useFaucet();
+  const { requestSui, isPending } = useFaucet();
 
   if (!account) return null;
 
@@ -19,7 +19,7 @@ export function WalletTools() {
     <div className="flex items-center gap-2">
       <span
         className="hidden h-9 items-center rounded-full border border-border bg-white px-3.5 font-mono text-xs text-fg-muted tabular-nums sm:inline-flex"
-        title={`Balance on ${network}`}
+        title="Balance on the local network"
         aria-live="polite"
       >
         {label}
@@ -30,7 +30,7 @@ export function WalletTools() {
         className="h-9 w-9 px-0 sm:w-auto sm:px-3.5"
         onClick={() => requestSui(account.address)}
         loading={isPending}
-        title={`Get test SUI from the ${network} faucet`}
+        title="Get test SUI from the local faucet"
       >
         <Drop weight="bold" />
         <span className="hidden sm:inline">{isPending ? "Requesting…" : "Faucet"}</span>
