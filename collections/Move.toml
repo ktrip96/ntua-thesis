@@ -1,0 +1,5 @@
+[package]
+name = "demo_collections"
+edition = "2024"
+
+[dependencies]

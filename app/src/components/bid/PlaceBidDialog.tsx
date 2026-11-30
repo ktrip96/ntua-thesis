@@ -17,7 +17,7 @@ import { AddressLink, ExplorerLink } from "@/components/ExplorerLink";
 import { AvatarStack, OfferPill, SuiMark, SwapGlyph } from "@/components/bid/TradePills";
 import { AssetPanel } from "@/components/bid/AssetRows";
 import { EmptyState } from "@/components/EmptyState";
-import { COLLECTIONS, collectionLabel } from "@/config/catalog";
+import { COLLECTIONS } from "@/config/catalog";
 import { formatSui, offerSummary, suiStringToMist } from "@/lib/bidFields";
 import { truncateAddress, cn } from "@/lib/utils";
 import { useOwnedNFTs } from "@/hooks/useOwnedNFTs";
@@ -81,13 +81,10 @@ export function PlaceBidDialog({ targetNft, open, onOpenChange }: PlaceBidDialog
     [offerable],
   );
   const selectedNfts = offerable.filter((n) => selected.has(n.id));
-  // The contract escrows a single NFT type per bid, so the first pick fixes the collection.
-  const offerType = selectedNfts[0]?.type;
   const hasSui = mistAmount > 0n;
   const hasOffer = selectedNfts.length > 0 || hasSui;
 
   const toggle = (nft: Nft) => {
-    if (offerType && nft.type !== offerType) return;
     setSelected((prev) => {
       const next = new Set(prev);
       if (next.has(nft.id)) next.delete(nft.id);
@@ -265,10 +262,8 @@ export function PlaceBidDialog({ targetNft, open, onOpenChange }: PlaceBidDialog
                 <div className="flex flex-col gap-1">
                   <div className="text-[15px] font-semibold">Add NFTs from your wallet</div>
                   <div className="text-[12.5px] text-fg-muted">
-                    One offer takes NFTs from a single collection.{" "}
-                    {offerType
-                      ? `${selectedNfts.length} selected from ${collectionLabel(offerType)}.`
-                      : "None selected yet."}
+                    One offer can mix NFTs from any of your collections.{" "}
+                    {selectedNfts.length > 0 ? `${selectedNfts.length} selected.` : "None selected yet."}
                   </div>
                 </div>
                 {isLoading ? (
@@ -286,12 +281,8 @@ export function PlaceBidDialog({ targetNft, open, onOpenChange }: PlaceBidDialog
                 ) : (
                   <div className="flex flex-col gap-4" role="group" aria-label="Your NFTs">
                     {groups.map((group) => {
-                      const locked = !!offerType && group.type !== offerType;
                       return (
-                        <div
-                          key={group.type}
-                          className={cn("flex flex-col gap-2.5 transition-opacity", locked && "opacity-45")}
-                        >
+                        <div key={group.type} className="flex flex-col gap-2.5">
                           <div className="mono-label text-[10px] text-fg-subtle">{group.label}</div>
                           {group.nfts.map((nft) => {
                             const checked = selected.has(nft.id);
@@ -300,8 +291,7 @@ export function PlaceBidDialog({ targetNft, open, onOpenChange }: PlaceBidDialog
                                 key={nft.id}
                                 role="checkbox"
                                 aria-checked={checked}
-                                aria-disabled={locked}
-                                tabIndex={locked ? -1 : 0}
+                                tabIndex={0}
                                 onClick={() => toggle(nft)}
                                 onKeyDown={(e) => {
                                   if (e.key === "Enter" || e.key === " ") {
@@ -311,11 +301,11 @@ export function PlaceBidDialog({ targetNft, open, onOpenChange }: PlaceBidDialog
                                 }}
                                 className={cn(
                                   "flex items-center gap-3.5 rounded-[14px] border px-4 py-3 transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ube-500/40",
-                                  locked ? "cursor-not-allowed" : "cursor-pointer",
+                                  "cursor-pointer",
                                   checked
                                     ? "border-[1.5px] border-ube-400 bg-ube-100"
                                     : "border border-border bg-white",
-                                  !checked && !locked && "hover:border-border-strong",
+                                  !checked && "hover:border-border-strong",
                                 )}
                               >
                                 <span

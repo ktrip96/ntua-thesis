@@ -1,12 +1,12 @@
 #[test_only]
-module nft_barter::collection_tests;
+module demo_collections::collection_tests;
 
 use std::{string::String, unit_test::{assert_eq, destroy}};
-use sui::{display::Display, event, package::Publisher, test_scenario as ts};
-use nft_barter::{barter, car::{Self, Car}, house::{Self, House}, ticket::{Self, Ticket}};
+use sui::{display_registry::DisplayRegistry, event, package::Publisher, test_scenario as ts};
+use demo_collections::{car::{Self, Car}, house::{Self, House}, ticket::{Self, Ticket}};
 
 const ALICE: address = @0xA11CE;
-const BOB: address = @0xB0B;
+const DISPLAY_KEYS: vector<vector<u8>> = vector[b"name", b"description", b"image_url", b"rarity"];
 
 // === Minting ===
 
@@ -58,72 +58,89 @@ fun ticket_mint_returns_a_ticket_with_the_given_metadata() {
     scenario.end();
 }
 
-// === Initialization ===
+// === Display ===
 
 #[test]
-fun car_init_hands_the_publisher_and_display_to_the_deployer() {
+fun car_display_is_created_by_the_deployer_with_the_four_fields() {
     let mut scenario = ts::begin(ALICE);
+    scenario.create_system_objects();
     car::init_for_testing(scenario.ctx());
 
     scenario.next_tx(ALICE);
-    assert!(scenario.has_most_recent_for_sender<Publisher>());
-    assert!(scenario.has_most_recent_for_sender<Display<Car>>());
+    let mut registry: DisplayRegistry = scenario.take_shared();
+    let mut publisher: Publisher = scenario.take_from_sender();
+    let (car_display, car_display_cap) = car::new_display(
+        &mut registry,
+        &mut publisher,
+        scenario.ctx(),
+    );
 
+    assert_eq!(car_display.fields().length(), 4);
+    DISPLAY_KEYS.do!(|key| {
+        assert_eq!(*car_display.fields().get(&key.to_string()), template_of(key));
+    });
+    assert_eq!(car_display.cap_id(), option::some(object::id(&car_display_cap)));
+
+    car_display.share();
+    transfer::public_transfer(car_display_cap, ALICE);
+    scenario.return_to_sender(publisher);
+    ts::return_shared(registry);
     scenario.end();
 }
 
 #[test]
-fun house_init_hands_the_publisher_and_display_to_the_deployer() {
+fun house_display_is_created_by_the_deployer_with_the_four_fields() {
     let mut scenario = ts::begin(ALICE);
+    scenario.create_system_objects();
     house::init_for_testing(scenario.ctx());
 
     scenario.next_tx(ALICE);
-    assert!(scenario.has_most_recent_for_sender<Publisher>());
-    assert!(scenario.has_most_recent_for_sender<Display<House>>());
+    let mut registry: DisplayRegistry = scenario.take_shared();
+    let mut publisher: Publisher = scenario.take_from_sender();
+    let (house_display, house_display_cap) = house::new_display(
+        &mut registry,
+        &mut publisher,
+        scenario.ctx(),
+    );
 
+    assert_eq!(house_display.fields().length(), 4);
+    DISPLAY_KEYS.do!(|key| {
+        assert_eq!(*house_display.fields().get(&key.to_string()), template_of(key));
+    });
+    assert_eq!(house_display.cap_id(), option::some(object::id(&house_display_cap)));
+
+    house_display.share();
+    transfer::public_transfer(house_display_cap, ALICE);
+    scenario.return_to_sender(publisher);
+    ts::return_shared(registry);
     scenario.end();
 }
 
 #[test]
-fun ticket_init_hands_the_publisher_and_display_to_the_deployer() {
+fun ticket_display_is_created_by_the_deployer_with_the_four_fields() {
     let mut scenario = ts::begin(ALICE);
+    scenario.create_system_objects();
     ticket::init_for_testing(scenario.ctx());
 
     scenario.next_tx(ALICE);
-    assert!(scenario.has_most_recent_for_sender<Publisher>());
-    assert!(scenario.has_most_recent_for_sender<Display<Ticket>>());
+    let mut registry: DisplayRegistry = scenario.take_shared();
+    let mut publisher: Publisher = scenario.take_from_sender();
+    let (ticket_display, ticket_display_cap) = ticket::new_display(
+        &mut registry,
+        &mut publisher,
+        scenario.ctx(),
+    );
 
-    scenario.end();
-}
+    assert_eq!(ticket_display.fields().length(), 4);
+    DISPLAY_KEYS.do!(|key| {
+        assert_eq!(*ticket_display.fields().get(&key.to_string()), template_of(key));
+    });
+    assert_eq!(ticket_display.cap_id(), option::some(object::id(&ticket_display_cap)));
 
-// === Bartering Across Collections ===
-
-#[test]
-fun two_houses_can_be_bartered_for_one_car_in_a_single_ptb_style_flow() {
-    let mut scenario = ts::begin(BOB);
-    let supercar = new_car(b"Rare Supercar", b"rare", scenario.ctx());
-    transfer::public_transfer(supercar, BOB);
-
-    // Alice mints and bids in one transaction, as a PTB would.
-    scenario.next_tx(ALICE);
-    let ctx = scenario.ctx();
-    let offered = vector[
-        new_house(b"Common Cottage", b"common", ctx),
-        new_house(b"Uncommon Townhouse", b"uncommon", ctx),
-    ];
-    barter::place_bid<House, Car>(offered, sui::coin::zero(ctx), 1, option::none(), ctx);
-
-    scenario.next_tx(BOB);
-    let bid: barter::Bid<House, Car> = scenario.take_shared();
-    let supercar: Car = scenario.take_from_sender();
-    bid.accept_bid(vector[supercar], scenario.ctx());
-
-    scenario.next_tx(BOB);
-    assert_eq!(scenario.ids_for_sender<House>().length(), 2);
-    assert_eq!(scenario.ids_for_sender<Car>().length(), 0);
-    scenario.next_tx(ALICE);
-    assert_eq!(scenario.ids_for_sender<Car>().length(), 1);
-    assert_eq!(scenario.ids_for_sender<House>().length(), 0);
+    ticket_display.share();
+    transfer::public_transfer(ticket_display_cap, ALICE);
+    scenario.return_to_sender(publisher);
+    ts::return_shared(registry);
     scenario.end();
 }
 
@@ -139,6 +156,15 @@ fun new_house(name: vector<u8>, rarity: vector<u8>, ctx: &mut TxContext): House 
 
 fun new_ticket(name: vector<u8>, rarity: vector<u8>, ctx: &mut TxContext): Ticket {
     ticket::mint(name.to_string(), description_of(name), image_url_of(name), rarity.to_string(), ctx)
+}
+
+/// The template every display key maps to: the field of the same name.
+fun template_of(key: vector<u8>): String {
+    let mut template = b"{";
+    template.append(key);
+    template.append(b"}");
+
+    template.to_string()
 }
 
 fun description_of(name: vector<u8>): String {

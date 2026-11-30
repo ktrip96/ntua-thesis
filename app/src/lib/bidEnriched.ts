@@ -7,32 +7,12 @@ export interface EnrichedBid {
   bid: BidObject;
   targetNft: Nft | null;
   offeredNfts: Nft[];
+  // On the bidder's own bids: the wallet receipt that led to the bid.
+  receiptId?: string;
 }
 
 export const OBJECT_INCLUDE = { json: true, display: true } as const;
 export type ReadObject = SuiClientTypes.Object<typeof OBJECT_INCLUDE>;
-
-export async function listAllEvents(
-  client: ClientWithCoreApi,
-  eventType: string,
-): Promise<SuiClientTypes.EventEntry[]> {
-  const events: SuiClientTypes.EventEntry[] = [];
-  let before: string | null = null;
-
-  // Trust hasNextPage, not the page size: a short page is not always the last one.
-  while (true) {
-    const page = await client.core.listEvents({
-      filter: { eventType },
-      order: "descending",
-      before,
-    });
-    events.push(...page.events);
-    if (!page.hasNextPage || !page.endCursor) break;
-    before = page.endCursor;
-  }
-
-  return events;
-}
 
 function str(value: unknown): string {
   return typeof value === "string" ? value : "";
@@ -80,19 +60,16 @@ export function parseBidObject(obj: ReadObject | Error): BidObject | null {
   if (obj instanceof Error) return null;
   const fields = obj.json;
   if (!fields) return null;
-  // The bartered types are not fields: they are the type parameters of the Bid itself.
-  const [offeredType, requestedType] = parseStructTag(obj.type).typeParams.map((t) =>
-    normalizeStructTag(t),
-  );
-  if (!offeredType || !requestedType) return null;
+  // The requested type is not a field: it is the type parameter of the Bid itself.
+  const [requested] = parseStructTag(obj.type).typeParams;
+  if (!requested) return null;
+  const requestedType = normalizeStructTag(requested);
   return {
     id: obj.objectId,
     bidder: fields.bidder as string,
-    offeredType,
     requestedType,
     offeredCount: Number(fields.offered_count),
     offeredSui: parseOfferedSui(fields.offered_sui),
-    requestedCount: Number(fields.requested_count),
     targetNftId: parseOptionalId(fields.target_nft_id),
   };
 }
@@ -101,12 +78,13 @@ export async function fetchObjects(
   client: ClientWithCoreApi,
   ids: string[],
 ): Promise<(ReadObject | Error)[]> {
-  if (ids.length === 0) return [];
-  const { objects } = await client.core.getObjects({
-    objectIds: ids,
-    include: OBJECT_INCLUDE,
-  });
-  return objects;
+  // One request per 50 objects keeps a large collection within the node's batch limit.
+  const chunks: string[][] = [];
+  for (let i = 0; i < ids.length; i += 50) chunks.push(ids.slice(i, i + 50));
+  const pages = await Promise.all(
+    chunks.map((objectIds) => client.core.getObjects({ objectIds, include: OBJECT_INCLUDE })),
+  );
+  return pages.flatMap((page) => page.objects);
 }
 
 export async function fetchNfts(
@@ -125,25 +103,30 @@ export async function fetchNfts(
 
 export async function fetchOfferedNfts(
   client: ClientWithCoreApi,
-  bidId: string,
+  bid: BidObject,
 ): Promise<Nft[]> {
-  const childIds: string[] = [];
+  const escrow: { id: string; type: string }[] = [];
   let cursor: string | null = null;
-  try {
-    do {
-      const page: SuiClientTypes.ListDynamicFieldsResponse =
-        await client.core.listDynamicFields({ parentId: bidId, cursor });
-      for (const entry of page.dynamicFields) {
-        if (entry.$kind === "DynamicObject") childIds.push(entry.childId);
+  do {
+    const page: SuiClientTypes.ListDynamicFieldsResponse =
+      await client.core.listDynamicFields({ parentId: bid.id, cursor });
+    for (const entry of page.dynamicFields) {
+      if (entry.$kind === "DynamicObject") {
+        escrow.push({ id: entry.childId, type: normalizeStructTag(entry.valueType) });
       }
-      cursor = page.hasNextPage ? page.cursor : null;
-    } while (cursor);
-  } catch {
-    // The bid may have been consumed since it was listed; v2 clients throw then.
-    return [];
+    }
+    cursor = page.hasNextPage ? page.cursor : null;
+  } while (cursor);
+  // A partial read would show a smaller offer than the bid holds; failing lets the query retry.
+  if (escrow.length !== bid.offeredCount) {
+    throw new Error(`Bid ${bid.id} escrows ${bid.offeredCount} NFTs but ${escrow.length} were read`);
   }
-  const nftMap = await fetchNfts(client, childIds);
-  return Array.from(nftMap.values());
+  const nftMap = await fetchNfts(client, escrow.map((e) => e.id));
+  // Closing a bid must deliver every escrowed NFT, so one that fails to load still gets a row.
+  return escrow.map(
+    ({ id, type }) =>
+      nftMap.get(id) ?? { id, type, name: "", description: "", imageUrl: "", owner: "", rarity: "" },
+  );
 }
 
 export function receivedSummary(entry: EnrichedBid): string {

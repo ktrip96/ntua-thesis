@@ -1,16 +1,32 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCurrentClient } from "@mysten/dapp-kit-react";
-import { EVENT_BID_PLACED } from "@/config/constants";
-import {
-  fetchNfts,
-  fetchObjects,
-  fetchOfferedNfts,
-  listAllEvents,
-  parseBidObject,
-  type EnrichedBid,
-} from "@/lib/bidEnriched";
-import { parseOptionalId } from "@/lib/bidFields";
-import type { BidObject, BidPlacedEvent } from "@/types";
+import type { ClientWithCoreApi, SuiClientTypes } from "@mysten/sui/client";
+import { BID_NOTICE_TYPE } from "@/config/constants";
+import { fetchObjects, fetchOfferedNfts, parseBidObject, type EnrichedBid } from "@/lib/bidEnriched";
+import { listOwnedNfts } from "@/hooks/useOwnedNFTs";
+import type { BidObject } from "@/types";
+
+// A bid leaves a notice at the address of the NFT it targets, and the notice stays with the
+// NFT across owners: the bids on an NFT are listed by its ID, without reading event history.
+async function listNoticedBidIds(client: ClientWithCoreApi, nftId: string): Promise<string[]> {
+  const bidIds: string[] = [];
+  let cursor: string | null = null;
+  do {
+    const page: SuiClientTypes.ListOwnedObjectsResponse<{ json: true }> =
+      await client.core.listOwnedObjects({
+        owner: nftId,
+        type: BID_NOTICE_TYPE,
+        include: { json: true },
+        cursor,
+      });
+    for (const obj of page.objects) {
+      const bidId = obj.json?.bid_id;
+      if (typeof bidId === "string") bidIds.push(bidId);
+    }
+    cursor = page.hasNextPage ? page.cursor : null;
+  } while (cursor);
+  return bidIds;
+}
 
 export function useReceivedBids(address: string | undefined) {
   const client = useCurrentClient();
@@ -20,50 +36,30 @@ export function useReceivedBids(address: string | undefined) {
     queryFn: async (): Promise<EnrichedBid[]> => {
       if (!address) return [];
 
-      const events = await listAllEvents(client, EVENT_BID_PLACED);
+      const myNfts = await listOwnedNfts(client, address);
+      if (myNfts.length === 0) return [];
+      const nftById = new Map(myNfts.map((nft) => [nft.id, nft]));
 
-      // The bidder is the event sender; untargeted bids are addressed to no one.
-      const candidates = events
-        .filter((e) => e.sender !== address)
-        .map((e) => e.json as unknown as BidPlacedEvent | null)
-        .filter((e): e is BidPlacedEvent => !!e && !!parseOptionalId(e.target_nft_id));
+      const noticed = await Promise.all(myNfts.map((nft) => listNoticedBidIds(client, nft.id)));
+      const bidIds = [...new Set(noticed.flat())];
+      if (bidIds.length === 0) return [];
 
-      if (candidates.length === 0) return [];
-
-      const uniqueBidIds = [...new Set(candidates.map((c) => c.bid_id))];
-
-      const bidObjects = await fetchObjects(client, uniqueBidIds);
-
-      // A missing object means the bid was accepted, rejected or cancelled.
-      const bids = bidObjects
+      // A notice outlives its bid: a missing object means the bid was accepted, rejected or cancelled.
+      const bids = (await fetchObjects(client, bidIds))
         .map(parseBidObject)
         .filter((b): b is BidObject => !!b);
 
-      if (bids.length === 0) return [];
-
-      const targetIds = [
-        ...new Set(
-          bids.map((b) => b.targetNftId).filter((id): id is string => !!id),
-        ),
-      ];
-      const targetLookup = await fetchNfts(client, targetIds);
-
       // A bid that requests another type than its target's can never be accepted, so it is noise.
       const myReceived = bids.filter((b) => {
-        if (!b.targetNftId) return false;
-        const nft = targetLookup.get(b.targetNftId);
-        return !!nft && nft.owner === address && nft.type === b.requestedType;
+        const nft = b.targetNftId ? nftById.get(b.targetNftId) : undefined;
+        return !!nft && nft.type === b.requestedType && b.bidder !== address;
       });
 
-      if (myReceived.length === 0) return [];
-
-      const offeredByBid = await Promise.all(
-        myReceived.map((b) => fetchOfferedNfts(client, b.id)),
-      );
+      const offeredByBid = await Promise.all(myReceived.map((b) => fetchOfferedNfts(client, b)));
 
       return myReceived.map((bid, i) => ({
         bid,
-        targetNft: bid.targetNftId ? targetLookup.get(bid.targetNftId) ?? null : null,
+        targetNft: nftById.get(bid.targetNftId!) ?? null,
         offeredNfts: offeredByBid[i],
       }));
     },

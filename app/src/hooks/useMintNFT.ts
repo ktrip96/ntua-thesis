@@ -40,6 +40,8 @@ export function useMintNFT() {
         });
         queryClient.invalidateQueries({ queryKey: ["ownedNFTs"] });
         queryClient.invalidateQueries({ queryKey: ["marketplaceNFTs"] });
+        // The marketplace list comes from an index that trails the full node by a few seconds.
+        setTimeout(() => queryClient.invalidateQueries({ queryKey: ["marketplaceNFTs"] }), 4000);
         onSettled?.();
       },
       onError: (error) => {

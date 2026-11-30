@@ -1,10 +1,11 @@
+import { NETWORK } from "@/lib/suiClient";
+
 export type ExplorerEntity = "tx" | "object" | "address";
 
-// Polymedia is the only hosted explorer that can read a local node.
-export const EXPLORER_NAME = "Polymedia Explorer";
+export const EXPLORER_NAME = "Suiscan";
 
-const PATHS: Record<ExplorerEntity, string> = { tx: "txblock", object: "object", address: "address" };
+const PATHS: Record<ExplorerEntity, string> = { tx: "tx", object: "object", address: "account" };
 
 export function explorerUrl(entity: ExplorerEntity, id: string): string {
-  return `https://explorer.polymedia.app/${PATHS[entity]}/${id}?network=local`;
+  return `https://suiscan.xyz/${NETWORK}/${PATHS[entity]}/${id}`;
 }

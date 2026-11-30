@@ -35,8 +35,8 @@ export function suiStringToMist(sui: string): bigint {
   return wholePart + fracPart;
 }
 
-// `Option<ID>` is a plain string or null over JSON-RPC, but other transports
-// wrap it as `{ some }`, `{ vec: [] }` or an `ID { bytes }` struct.
+// The JSON shape of `Option<ID>` depends on the transport: a plain string or null,
+// `{ some }`, `{ vec: [] }` or an `ID { bytes }` struct.
 export function parseOptionalId(raw: unknown): string | null {
   if (raw == null) return null;
   if (typeof raw === "string") return raw || null;

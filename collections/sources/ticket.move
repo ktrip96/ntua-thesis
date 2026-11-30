@@ -1,17 +1,21 @@
 /// The Tickets demo collection: freely mintable collectibles with wallet `Display`.
 /// Metadata is caller supplied and deliberately unvalidated.
-module nft_barter::ticket;
+module demo_collections::ticket;
 
 use std::string::String;
-use sui::{display, event, package};
+use sui::{
+    display_registry::{Self, Display, DisplayCap, DisplayRegistry},
+    event,
+    package::{Self, Publisher},
+};
 
 // === Public Structs ===
 
-/// One-time witness; claims the `Publisher` that owns the `Display`.
+/// One-time witness; claims the `Publisher` that authorizes `new_display`.
 public struct TICKET has drop {}
 
-/// A ticket collectible. `barter` never names this type: it trades any
-/// `key + store` object.
+/// A ticket collectible. The barter package never names this type, or this
+/// package: it trades any `key + store` object.
 public struct Ticket has key, store {
     id: UID,
     name: String,
@@ -28,23 +32,34 @@ public struct NftMinted has copy, drop {
 // === Private Initialization ===
 
 fun init(otw: TICKET, ctx: &mut TxContext) {
-    let publisher = package::claim(otw, ctx);
-
-    let mut ticket_display = display::new_with_fields<Ticket>(
-        &publisher,
-        vector[b"name", b"description", b"image_url", b"rarity"].map!(|key| key.to_string()),
-        vector[b"{name}", b"{description}", b"{image_url}", b"{rarity}"].map!(
-            |template| template.to_string(),
-        ),
-        ctx,
-    );
-    ticket_display.update_version();
-
-    transfer::public_transfer(publisher, ctx.sender());
-    transfer::public_transfer(ticket_display, ctx.sender());
+    package::claim_and_keep(otw, ctx);
 }
 
 // === Public Functions ===
+
+/// Creates the collection's `Display` and returns it with its capability; the
+/// transaction shares the former. `init` cannot do this, since it cannot take
+/// the shared `DisplayRegistry`. Aborts unless `publisher` is this package's
+/// and no `Display<Ticket>` exists yet.
+public fun new_display(
+    registry: &mut DisplayRegistry,
+    publisher: &mut Publisher,
+    ctx: &mut TxContext,
+): (Display<Ticket>, DisplayCap<Ticket>) {
+    let (mut ticket_display, ticket_display_cap) = display_registry::new_with_publisher<Ticket>(
+        registry,
+        publisher,
+        ctx,
+    );
+
+    let keys = vector[b"name", b"description", b"image_url", b"rarity"];
+    let templates = vector[b"{name}", b"{description}", b"{image_url}", b"{rarity}"];
+    keys.zip_do!(templates, |key, template| {
+        ticket_display.set(&ticket_display_cap, key.to_string(), template.to_string());
+    });
+
+    (ticket_display, ticket_display_cap)
+}
 
 /// Mints a ticket and returns it; the transaction decides where it goes, so a
 /// PTB can mint and bid in one go.

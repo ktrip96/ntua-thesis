@@ -75,7 +75,7 @@ export function MyNFTsPage() {
   const handleAccept = (entry: EnrichedBid) => {
     if (!selectedNft) return;
     setPending({ id: entry.bid.id, action: "accept" });
-    acceptBid(entry.bid, [selectedNft.id], {
+    acceptBid(entry, selectedNft.id, {
       description: receivedSummary(entry),
       onSuccess: () => setSelectedNft(null),
     });
@@ -84,11 +84,11 @@ export function MyNFTsPage() {
   const handleReject = (entry: EnrichedBid) => {
     if (!selectedNft) return;
     setPending({ id: entry.bid.id, action: "reject" });
-    rejectBid(entry.bid, selectedNft.id);
+    rejectBid(entry, selectedNft.id);
   };
 
   const handleCancel = (entry: EnrichedBid) => {
-    cancelBid(entry.bid, () => setSelectedNft(null));
+    cancelBid(entry, () => setSelectedNft(null));
   };
 
   const count = nfts?.length ?? 0;

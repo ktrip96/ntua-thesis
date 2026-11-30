@@ -1,12 +1,11 @@
 import type { ClientWithCoreApi } from "@mysten/sui/client";
-import { SuiJsonRpcClient } from "@mysten/sui/jsonRpc";
+import { SuiGrpcClient } from "@mysten/sui/grpc";
 
-export const NETWORK = "localnet";
+export const NETWORK = "testnet";
 
-const LOCALNET_URL = "http://127.0.0.1:9000";
+const GRPC_URL = "https://fullnode.testnet.sui.io:443";
+export const GRAPHQL_URL = "https://graphql.testnet.sui.io/graphql";
 
-// Localnet (sui 1.67) lacks gRPC ListEvents, so the app uses the JSON-RPC client;
-// every read still goes through the transport-agnostic Core API.
 export function createSuiClient(): ClientWithCoreApi {
-  return new SuiJsonRpcClient({ network: NETWORK, url: LOCALNET_URL });
+  return new SuiGrpcClient({ network: NETWORK, baseUrl: GRPC_URL });
 }

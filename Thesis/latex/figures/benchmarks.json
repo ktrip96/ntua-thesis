@@ -1,140 +1,140 @@
 {
-  "note": "localnet, sui 1.67.1, single validator, JSON-RPC client, reference gas price 1000",
+  "note": "Sui testnet through the public full node, gRPC client, reference gas price 1000",
   "bidSize": [
     {
       "n": 1,
       "place": {
         "computation": 1000000,
-        "storage": 8542400,
-        "rebate": 3069792,
-        "net": 6472608,
-        "execMs": 198
+        "storage": 11453200,
+        "rebate": 3100490,
+        "net": 9352710,
+        "execMs": 740
       },
       "accept": {
         "computation": 1000000,
         "storage": 5244000,
-        "rebate": 10578744,
-        "net": -4334744,
-        "execMs": 139
+        "rebate": 10486951,
+        "net": -4242951,
+        "execMs": 740
       }
     },
     {
       "n": 5,
       "place": {
         "computation": 1000000,
-        "storage": 28332800,
-        "rebate": 11436480,
-        "net": 17896320,
-        "execMs": 167
+        "storage": 31973200,
+        "rebate": 11550845,
+        "net": 21422355,
+        "execMs": 859
       },
       "accept": {
         "computation": 1000000,
         "storage": 13695200,
-        "rebate": 30171240,
-        "net": -15476040,
-        "execMs": 167
+        "rebate": 31004899,
+        "net": -16309699,
+        "execMs": 839
       }
     },
     {
       "n": 10,
       "place": {
         "computation": 1000000,
-        "storage": 53070800,
-        "rebate": 21894840,
-        "net": 32175960,
-        "execMs": 217
+        "storage": 57623200,
+        "rebate": 22113788,
+        "net": 36509412,
+        "execMs": 791
       },
       "accept": {
         "computation": 1000000,
         "storage": 24259200,
-        "rebate": 54661860,
-        "net": -29402660,
-        "execMs": 221
+        "rebate": 56652334,
+        "net": -31393134,
+        "execMs": 809
       }
     },
     {
       "n": 25,
       "place": {
         "computation": 1000000,
-        "storage": 127398800,
-        "rebate": 53382780,
-        "net": 75016020,
-        "execMs": 219
+        "storage": 134687200,
+        "rebate": 53916608,
+        "net": 81770592,
+        "execMs": 841
       },
       "accept": {
         "computation": 1000000,
         "storage": 56065200,
-        "rebate": 128246580,
-        "net": -71181380,
-        "execMs": 213
+        "rebate": 133708628,
+        "net": -76643428,
+        "execMs": 821
       }
     },
     {
       "n": 50,
       "place": {
         "computation": 1000000,
-        "storage": 251278800,
-        "rebate": 105862680,
-        "net": 146416120,
-        "execMs": 201
+        "storage": 263127200,
+        "rebate": 106921307,
+        "net": 157205893,
+        "execMs": 916
       },
       "accept": {
         "computation": 1000000,
         "storage": 109075200,
-        "rebate": 250887780,
-        "net": -140812580,
-        "execMs": 226
+        "rebate": 262135784,
+        "net": -152060584,
+        "execMs": 891
       }
     },
     {
       "n": 100,
       "place": {
-        "computation": 1360000,
-        "storage": 499038800,
-        "rebate": 210822480,
-        "net": 289576320,
-        "execMs": 218
+        "computation": 11000000,
+        "storage": 520007200,
+        "rebate": 212930705,
+        "net": 318076495,
+        "execMs": 1022
       },
       "accept": {
         "computation": 1000000,
         "storage": 215095200,
-        "rebate": 496170180,
-        "net": -280074980,
-        "execMs": 219
+        "rebate": 518990096,
+        "net": -302894896,
+        "execMs": 1218
       }
     },
     {
       "n": 250,
       "place": {
-        "computation": 61100000,
-        "storage": 1243458800,
-        "rebate": 526830480,
-        "net": 777728320,
-        "execMs": 231
+        "computation": 107600000,
+        "storage": 1291787200,
+        "rebate": 532098785,
+        "net": 867288415,
+        "execMs": 1640
       },
       "accept": {
-        "computation": 12800000,
+        "computation": 34600000,
         "storage": 534295200,
-        "rebate": 1233145980,
-        "net": -686050780,
-        "execMs": 198
+        "rebate": 1290692918,
+        "net": -721797718,
+        "execMs": 1273
       }
     },
     {
-      "n": 500,
+      "n": 400,
       "place": {
-        "computation": 172700000,
-        "storage": 2484158800,
-        "rebate": 1053510480,
-        "net": 1603348320,
-        "execMs": 274
+        "computation": 204000000,
+        "storage": 2063567200,
+        "rebate": 851266865,
+        "net": 1416300335,
+        "execMs": 1627
       },
       "accept": {
-        "computation": 55200000,
-        "storage": 1066295200,
-        "rebate": 2461438980,
-        "net": -1339943780,
-        "execMs": 259
+        "computation": 81700000,
+        "storage": 853495200,
+        "rebate": 2062395740,
+        "net": -1127200540,
+        "execMs": 1687
       }
     }
   ],
@@ -143,46 +143,46 @@
       "n": 1,
       "computation": 1000000,
       "storage": 3100800,
-      "rebate": 978120,
-      "net": 3122680,
-      "perNft": 3122680,
-      "execMs": 167
+      "rebate": 987901,
+      "net": 3112899,
+      "perNft": 3112899,
+      "execMs": 812
     },
     {
       "n": 10,
       "computation": 1000000,
       "storage": 22116000,
-      "rebate": 978120,
-      "net": 22137880,
-      "perNft": 2213788,
-      "execMs": 171
+      "rebate": 987901,
+      "net": 22128099,
+      "perNft": 2212810,
+      "execMs": 1424
     },
     {
       "n": 50,
       "computation": 1000000,
       "storage": 106932000,
-      "rebate": 978120,
-      "net": 106953880,
-      "perNft": 2139078,
-      "execMs": 220
+      "rebate": 987901,
+      "net": 106944099,
+      "perNft": 2138882,
+      "execMs": 966
     },
     {
       "n": 100,
       "computation": 1000000,
       "storage": 212952000,
-      "rebate": 978120,
-      "net": 212973880,
-      "perNft": 2129739,
-      "execMs": 226
+      "rebate": 987901,
+      "net": 212964099,
+      "perNft": 2129641,
+      "execMs": 1043
     },
     {
       "n": 200,
       "computation": 1000000,
       "storage": 425752000,
-      "rebate": 978120,
-      "net": 425773880,
-      "perNft": 2128869,
-      "execMs": 215
+      "rebate": 987901,
+      "net": 425764099,
+      "perNft": 2128820,
+      "execMs": 1346
     }
   ],
   "throughput": {
@@ -190,20 +190,21 @@
     "place": {
       "ok": 100,
       "failed": 0,
-      "wallMs": 970,
-      "tps": 103.1,
-      "medianExecMs": 959,
-      "maxExecMs": 968
+      "wallMs": 1172,
+      "tps": 85.3,
+      "medianExecMs": 895,
+      "maxExecMs": 1162
     },
     "accept": {
       "ok": 100,
       "failed": 0,
-      "wallMs": 1003,
-      "tps": 99.7,
-      "medianExecMs": 993,
-      "maxExecMs": 1001
+      "wallMs": 1190,
+      "tps": 84,
+      "medianExecMs": 833,
+      "maxExecMs": 1183
     },
-    "failures": []
+    "failures": [],
+    "refusedAndResent": 16
   },
   "contention": [
     {
@@ -247,30 +248,143 @@
       }
     }
   ],
-  "discovery": [
-    {
-      "label": "baseline",
-      "events": 131,
-      "liveBids": 2,
-      "medianMs": 13
+  "discovery": {
+    "refusedAndResent": 5216,
+    "reps": 7,
+    "holders": 50,
+    "targets": 200,
+    "bidders": 50,
+    "viewerBids": 5,
+    "transactions": {
+      "submitted": 7995,
+      "failed": 0,
+      "errors": {}
     },
-    {
-      "label": "500 live bids",
-      "events": 331,
-      "liveBids": 202,
-      "medianMs": 22
-    },
-    {
-      "label": "1000 live bids",
-      "events": 631,
-      "liveBids": 502,
-      "medianMs": 37
-    },
-    {
-      "label": "2000 live bids",
-      "events": 1381,
-      "liveBids": 1252,
-      "medianMs": 71
+    "points": [
+      {
+        "series": "start",
+        "events": 5,
+        "active": 5,
+        "notices": 5,
+        "received": 5,
+        "requests": 14,
+        "medianMs": 1024,
+        "minMs": 923.6,
+        "maxMs": 1983.5
+      },
+      {
+        "series": "active grows",
+        "events": 250,
+        "active": 250,
+        "notices": 5,
+        "received": 5,
+        "requests": 14,
+        "medianMs": 871.6,
+        "minMs": 812.8,
+        "maxMs": 1094.9
+      },
+      {
+        "series": "active grows",
+        "events": 500,
+        "active": 500,
+        "notices": 5,
+        "received": 5,
+        "requests": 14,
+        "medianMs": 832.9,
+        "minMs": 757.3,
+        "maxMs": 1268.7
+      },
+      {
+        "series": "active grows",
+        "events": 1000,
+        "active": 1000,
+        "notices": 5,
+        "received": 5,
+        "requests": 14,
+        "medianMs": 1008.1,
+        "minMs": 771.1,
+        "maxMs": 1460.1
+      },
+      {
+        "series": "active grows",
+        "events": 2000,
+        "active": 2000,
+        "notices": 5,
+        "received": 5,
+        "requests": 14,
+        "medianMs": 912.8,
+        "minMs": 811.4,
+        "maxMs": 1516.9
+      },
+      {
+        "series": "history fixed",
+        "events": 2000,
+        "active": 1000,
+        "notices": 5,
+        "received": 5,
+        "requests": 14,
+        "medianMs": 1099.8,
+        "minMs": 767.1,
+        "maxMs": 3309.5
+      },
+      {
+        "series": "history fixed",
+        "events": 2000,
+        "active": 500,
+        "notices": 5,
+        "received": 5,
+        "requests": 14,
+        "medianMs": 1119.6,
+        "minMs": 833.6,
+        "maxMs": 1579.2
+      },
+      {
+        "series": "history fixed",
+        "events": 2000,
+        "active": 5,
+        "notices": 5,
+        "received": 5,
+        "requests": 14,
+        "medianMs": 1003.2,
+        "minMs": 696.7,
+        "maxMs": 2635.4
+      },
+      {
+        "series": "history grows",
+        "events": 3000,
+        "active": 5,
+        "notices": 5,
+        "received": 5,
+        "requests": 14,
+        "medianMs": 902.2,
+        "minMs": 772.5,
+        "maxMs": 1122.5
+      },
+      {
+        "series": "history grows",
+        "events": 4000,
+        "active": 5,
+        "notices": 5,
+        "received": 5,
+        "requests": 14,
+        "medianMs": 1599.3,
+        "minMs": 1128.3,
+        "maxMs": 3052
+      }
+    ],
+    "fit": {
+      "requests": {
+        "constant": 14,
+        "perThousandEvents": 0,
+        "perThousandActive": 0,
+        "r2": null
+      },
+      "ms": {
+        "constant": 884.723,
+        "perThousandEvents": 112.962,
+        "perThousandActive": -69.527,
+        "r2": 0.4805
+      }
     }
-  ]
+  }
 }

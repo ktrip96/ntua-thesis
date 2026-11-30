@@ -1,5 +1,5 @@
 import { normalizeStructTag, parseStructTag } from "@mysten/sui/utils";
-import { PACKAGE_ID } from "@/config/constants";
+import { COLLECTIONS_PACKAGE_ID } from "@/config/constants";
 
 export type Collection = "car" | "house" | "tickets";
 export type Rarity = "common" | "uncommon" | "rare";
@@ -25,7 +25,7 @@ export interface CollectionMeta {
 
 // Every collection is its own Move module and NFT type; listing one here is all the dApp needs.
 function onChain(moduleName: string, struct: string) {
-  const module = `${PACKAGE_ID}::${moduleName}`;
+  const module = `${COLLECTIONS_PACKAGE_ID}::${moduleName}`;
   return { module, type: normalizeStructTag(`${module}::${struct}`) };
 }
 

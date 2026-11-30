@@ -45,9 +45,12 @@
 \usepackage[hidelinks,unicode]{hyperref}
 
 % ---------- Βιβλιογραφία ----------
-\usepackage[backend=bibtex,style=numeric,sorting=none,maxbibnames=6]{biblatex}
+\usepackage[backend=bibtex,style=numeric,sorting=none,maxbibnames=6,doi=false]{biblatex}
 \addbibresource{bibliography.bib}
-
+\setcounter{biburlnumpenalty}{9000}
+\setcounter{biburllcpenalty}{7000}
+\setcounter{biburlucpenalty}{8000}
+\AtBeginBibliography{\sloppy}
 % ---------- Κώδικας: ορισμός γλώσσας Move ----------
 \lstdefinelanguage{Move}{
   keywords={module,use,public,fun,entry,struct,has,key,store,copy,drop,phantom,let,mut,
@@ -86,11 +89,13 @@
 \newcommand{\todo}[1]{\textcolor{red!80!black}{\textbf{[TODO: #1]}}}
 \newcommand{\en}[1]{\textenglish{#1}}          % αγγλικός όρος μέσα σε ελληνικό κείμενο
 \newcommand{\code}[1]{\texttt{#1}}
+% Διαδικτυακή πηγή σε υποσημείωση: φορέας, τίτλος, διεύθυνση.
+\newcommand{\web}[3]{\footnote{\raggedright\en{#1, \emph{#2}}, \url{#3}.}}
+\newcommand{\repolink}{\url{https://github.com/ktrip96/ntua-thesis}}
 \newcommand{\tn}[1]{{\ttfamily\scriptsize #1}}  % breakable test names in tables
 \newcommand{\bartersrc}{../../sources/barter.move}
-\newcommand{\nftsrc}{../../sources/car.move}
+\newcommand{\nftsrc}{../../collections/sources/car.move}
 \newcommand{\testsrc}{../../tests/barter_tests.move}
-\newcommand{\fixturesrc}{../../tests/barter_fixture.move}
 \newcommand{\appsrc}{../../app/src}
 \newcommand{\swap}{\ensuremath{\rightleftarrows}}
 % Σύμβολα συγκριτικών πινάκων
@@ -100,9 +105,10 @@
 \newcommand{\thesistitle}{Δημιουργία Προηγμένου NFT Marketplace στο SUI Blockchain: Bids με NFTs από διαφορετικές συλλογές}
 \newcommand{\thesistitleen}{Building an Advanced NFT Marketplace on the Sui Blockchain: Bids with NFTs from Different Collections}
 \newcommand{\authorname}{Κωνσταντίνος Τριπαλιτάκης}
+\newcommand{\authornamegen}{Κωνσταντίνου Τριπαλιτάκη}
 \newcommand{\supervisorname}{Μάριος Κόνιαρης}
 \newcommand{\schoolname}{Σχολή Ηλεκτρολόγων Μηχανικών και Μηχανικών Υπολογιστών}
-\newcommand{\thesisdate}{Οκτώβριος 2026}
+\newcommand{\thesisdate}{Νοέμβριος 2026}
 \newcommand{\institution}{ΕΘΝΙΚΟ ΜΕΤΣΟΒΙΟ ΠΟΛΥΤΕΧΝΕΙΟ}
 
 \begin{document}
@@ -117,9 +123,6 @@
 \input{frontmatter/acknowledgements}
 
 \tableofcontents
-\listoffigures
-\listoftables
-\lstlistoflistings
 
 % ================= ΚΥΡΙΟ ΣΩΜΑ =================
 \clearpage
@@ -136,7 +139,5 @@
 % ================= ΟΠΙΣΘΟΦΥΛΛΑ =================
 \printbibliography[heading=bibintoc,title={Βιβλιογραφία}]
 \input{backmatter/abbreviations}
-\appendix
-\input{backmatter/appendix_move}
 
 \end{document}

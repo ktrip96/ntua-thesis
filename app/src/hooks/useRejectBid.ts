@@ -1,27 +1,21 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Transaction } from "@mysten/sui/transactions";
-import { BARTER_MODULE } from "@/config/constants";
+import { useCurrentAccount } from "@mysten/dapp-kit-react";
+import { rejectBidTx } from "@/lib/bidTx";
+import type { EnrichedBid } from "@/lib/bidEnriched";
 import { useTransactionMutation } from "@/hooks/useTransactionMutation";
 import { friendlyError } from "@/lib/errors";
 import { toast } from "sonner";
 import { useTxToast } from "@/components/TxToast";
-import type { BidObject } from "@/types";
 
 export function useRejectBid() {
   const { mutate, isPending } = useTransactionMutation();
   const queryClient = useQueryClient();
   const txToast = useTxToast();
+  const account = useCurrentAccount();
 
-  const rejectBid = (bid: BidObject, targetNftId: string) => {
-    const tx = new Transaction();
-
-    tx.moveCall({
-      target: `${BARTER_MODULE}::reject_bid`,
-      typeArguments: [bid.offeredType, bid.requestedType],
-      arguments: [tx.object(bid.id), tx.object(targetNftId)],
-    });
-
-    mutate(tx, {
+  const rejectBid = ({ bid, offeredNfts }: EnrichedBid, targetNftId: string) => {
+    if (!account) return;
+    mutate(rejectBidTx(bid, targetNftId, offeredNfts, account.address), {
       onSuccess: ({ digest }) => {
         txToast.success("Bid rejected", {
           description: "Their NFTs and SUI went back to the bidder.",

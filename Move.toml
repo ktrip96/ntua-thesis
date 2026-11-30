@@ -3,6 +3,3 @@ name = "nft_barter"
 edition = "2024"
 
 [dependencies]
-
-[environments]
-localnet = "a679c7fe"

@@ -4,8 +4,8 @@ import { NETWORK, createSuiClient } from "./lib/suiClient";
 export const dAppKit = createDAppKit({
   networks: [NETWORK],
   defaultNetwork: NETWORK,
-  // Slush is a hosted web wallet for the public networks; this app runs on localnet only.
-  slushWalletConfig: null,
+  slushWalletConfig: { appName: "NFT Barter" },
+  // A throwaway key kept in the page: enough to try the app without installing a wallet.
   enableBurnerWallet: import.meta.env.DEV,
   createClient: createSuiClient,
 });

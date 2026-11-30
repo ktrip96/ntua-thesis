@@ -1,139 +1,242 @@
 {
+  "network": "testnet",
   "referenceGasPrice": "1000",
-  "avgIndexedMs": 557,
-  "minIndexedMs": 427,
-  "maxIndexedMs": 770,
-  "avgExecMs": 162,
+  "avgIndexedMs": 1014,
+  "minIndexedMs": 903,
+  "maxIndexedMs": 1239,
+  "avgExecMs": 814,
   "rows": [
     {
       "label": "mint x1",
-      "commands": 1,
+      "commands": 2,
       "computation": 1000000,
       "storage": 3116000,
-      "rebate": 978120,
-      "net": 3137880,
-      "execMs": 168,
-      "indexedMs": 770
+      "rebate": 987901,
+      "net": 3128099,
+      "execMs": 764,
+      "indexedMs": 913
     },
     {
       "label": "mint x3",
-      "commands": 3,
+      "commands": 4,
       "computation": 1000000,
       "storage": 7372000,
-      "rebate": 978120,
-      "net": 7393880,
-      "execMs": 122,
-      "indexedMs": 724
+      "rebate": 987901,
+      "net": 7384099,
+      "execMs": 820,
+      "indexedMs": 967
     },
     {
       "label": "mint x10",
-      "commands": 10,
+      "commands": 11,
       "computation": 1000000,
       "storage": 22268000,
-      "rebate": 978120,
-      "net": 22289880,
-      "execMs": 125,
-      "indexedMs": 427
+      "rebate": 987901,
+      "net": 22280099,
+      "execMs": 1065,
+      "indexedMs": 1223
     },
     {
-      "label": "place_bid: SUI only",
+      "label": "place: SUI only",
       "commands": 3,
       "computation": 1000000,
-      "storage": 3594800,
-      "rebate": 978120,
-      "net": 3616680,
-      "execMs": 133,
-      "indexedMs": 435
+      "storage": 6323200,
+      "rebate": 987901,
+      "net": 6335299,
+      "execMs": 835,
+      "indexedMs": 1011
     },
     {
-      "label": "place_bid: 1 NFT",
-      "commands": 3,
+      "label": "place: 1 NFT",
+      "commands": 5,
       "computation": 1000000,
-      "storage": 8557600,
-      "rebate": 3084840,
-      "net": 6472760,
-      "execMs": 163,
-      "indexedMs": 766
+      "storage": 11468400,
+      "rebate": 3115688,
+      "net": 9352712,
+      "execMs": 782,
+      "indexedMs": 943
     },
     {
-      "label": "place_bid: 3 NFTs",
-      "commands": 3,
+      "label": "place: 3 NFTs",
+      "commands": 5,
       "computation": 1000000,
-      "storage": 18483200,
-      "rebate": 7298280,
-      "net": 12184920,
-      "execMs": 225,
-      "indexedMs": 527
+      "storage": 21758800,
+      "rebate": 7371263,
+      "net": 15387537,
+      "execMs": 783,
+      "indexedMs": 1239
     },
     {
-      "label": "place_bid: 3 NFTs + SUI",
-      "commands": 3,
+      "label": "place: 3 NFTs + SUI",
+      "commands": 5,
       "computation": 1000000,
-      "storage": 18483200,
-      "rebate": 7298280,
-      "net": 12184920,
-      "execMs": 218,
-      "indexedMs": 522
+      "storage": 21758800,
+      "rebate": 7371263,
+      "net": 15387537,
+      "execMs": 746,
+      "indexedMs": 903
     },
     {
-      "label": "accept_bid: SUI only",
+      "label": "accept: SUI only",
       "commands": 2,
       "computation": 1000000,
       "storage": 4134400,
-      "rebate": 5695668,
-      "net": -561268,
-      "execMs": 141,
-      "indexedMs": 443
+      "rebate": 5372663,
+      "net": -238263,
+      "execMs": 744,
+      "indexedMs": 1207
     },
     {
-      "label": "accept_bid: 1 NFT",
-      "commands": 2,
+      "label": "accept: 1 NFT",
+      "commands": 3,
       "computation": 1000000,
       "storage": 5274400,
-      "rebate": 10608840,
-      "net": -4334440,
-      "execMs": 166,
-      "indexedMs": 468
+      "rebate": 10517348,
+      "net": -4242948,
+      "execMs": 745,
+      "indexedMs": 904
     },
     {
-      "label": "accept_bid: 3 NFTs",
-      "commands": 2,
+      "label": "accept: 3 NFTs",
+      "commands": 3,
       "computation": 1000000,
       "storage": 9530400,
-      "rebate": 20435184,
-      "net": -9904784,
-      "execMs": 137,
-      "indexedMs": 438
+      "rebate": 20806719,
+      "net": -10276319,
+      "execMs": 808,
+      "indexedMs": 970
     },
     {
-      "label": "accept_bid: 3 NFTs + SUI",
-      "commands": 2,
+      "label": "accept: 3 NFTs + SUI",
+      "commands": 3,
       "computation": 1000000,
       "storage": 10518400,
-      "rebate": 20435184,
-      "net": -8916784,
-      "execMs": 162,
-      "indexedMs": 766
+      "rebate": 20806719,
+      "net": -9288319,
+      "execMs": 834,
+      "indexedMs": 1012
     },
     {
-      "label": "reject_bid: 1 NFT",
-      "commands": 1,
+      "label": "reject: 1 NFT",
+      "commands": 4,
       "computation": 1000000,
       "storage": 5274400,
-      "rebate": 10608840,
-      "net": -4334440,
-      "execMs": 216,
-      "indexedMs": 521
+      "rebate": 10517348,
+      "net": -4242948,
+      "execMs": 759,
+      "indexedMs": 919
     },
     {
-      "label": "cancel_bid: 1 NFT",
-      "commands": 1,
+      "label": "cancel: 1 NFT",
+      "commands": 4,
       "computation": 1000000,
       "storage": 3116000,
-      "rebate": 8472024,
-      "net": -4356024,
-      "execMs": 133,
-      "indexedMs": 435
+      "rebate": 9917008,
+      "net": -5801008,
+      "execMs": 842,
+      "indexedMs": 998
+    },
+    {
+      "label": "place: 3 NFTs of 3 collections",
+      "commands": 9,
+      "computation": 1000000,
+      "storage": 21834800,
+      "rebate": 7447255,
+      "net": 15387545,
+      "execMs": 754,
+      "indexedMs": 911
+    },
+    {
+      "label": "accept: 3 NFTs of 3 collections",
+      "commands": 5,
+      "computation": 1000000,
+      "storage": 9606400,
+      "rebate": 20882712,
+      "net": -10276312,
+      "execMs": 936,
+      "indexedMs": 1089
+    }
+  ],
+  "kioskBaseline": [
+    {
+      "label": "kiosk: create (Alice)",
+      "commands": 1,
+      "computation": 1000000,
+      "storage": 4172400,
+      "rebate": 987901,
+      "net": 4184499,
+      "execMs": 852,
+      "indexedMs": 1010
+    },
+    {
+      "label": "kiosk: create (Bob)",
+      "commands": 1,
+      "computation": 1000000,
+      "storage": 4172400,
+      "rebate": 987901,
+      "net": 4184499,
+      "execMs": 721,
+      "indexedMs": 1180
+    },
+    {
+      "label": "kiosk: list car (Alice)",
+      "commands": 1,
+      "computation": 1000000,
+      "storage": 11286000,
+      "rebate": 6299770,
+      "net": 5986230,
+      "execMs": 748,
+      "indexedMs": 928
+    },
+    {
+      "label": "kiosk: purchase car (Bob)",
+      "commands": 4,
+      "computation": 1000000,
+      "storage": 4727200,
+      "rebate": 9711829,
+      "net": -3984629,
+      "execMs": 720,
+      "indexedMs": 870
+    },
+    {
+      "label": "kiosk: list house (Bob)",
+      "commands": 1,
+      "computation": 1000000,
+      "storage": 11316400,
+      "rebate": 6330167,
+      "net": 5986233,
+      "execMs": 785,
+      "indexedMs": 1247
+    },
+    {
+      "label": "kiosk: purchase house (Alice)",
+      "commands": 4,
+      "computation": 1000000,
+      "storage": 4757600,
+      "rebate": 9742226,
+      "net": -3984626,
+      "execMs": 784,
+      "indexedMs": 944
+    },
+    {
+      "label": "kiosk: withdraw proceeds (Alice)",
+      "commands": 2,
+      "computation": 1000000,
+      "storage": 5160400,
+      "rebate": 4171983,
+      "net": 1988417,
+      "execMs": 788,
+      "indexedMs": 948
+    },
+    {
+      "label": "kiosk: withdraw proceeds (Bob)",
+      "commands": 2,
+      "computation": 1000000,
+      "storage": 5160400,
+      "rebate": 4171983,
+      "net": 1988417,
+      "execMs": 805,
+      "indexedMs": 1265
     }
   ]
 }

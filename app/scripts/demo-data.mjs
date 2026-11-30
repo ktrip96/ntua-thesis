@@ -1,12 +1,17 @@
 import { writeFileSync, existsSync, readFileSync } from "node:fs";
 import { Ed25519Keypair } from "@mysten/sui/keypairs/ed25519";
 import { Transaction } from "@mysten/sui/transactions";
-import { PACKAGE_ID, balance, bidIdOf, exec, fund, log, mintTx, owned, placeTx, short, sleep } from "./lib.mjs";
+
+// Demo data is for the marketplace the app shows, so it goes into the deployed collections,
+// not into the copy the checks use. lib.mjs reads the choice when it loads.
+process.env.COLLECTIONS = "app";
+const { COLLECTIONS_ID, NETWORK, PACKAGE_ID, bidIdOf, exec, fund, log, mintTx, owned, placeTx, refund, short, sleep } = await import("./lib.mjs");
 
 const SUI = 1_000_000_000n;
 const PRESENTER = process.env.PRESENTER;
-const WALLET_FILE = new URL("../.demo-wallets.localnet.json", import.meta.url).pathname;
-const PER_WALLET = 20n * SUI;
+const WALLET_FILE = new URL(`../.demo-wallets.${NETWORK}.json`, import.meta.url).pathname;
+// The wallets keep this, so that whoever holds their keys can accept and place bids later.
+const PER_WALLET_SUI = 2;
 
 const PERSONAS = [
   { name: "Ariadne", mints: ["Rare Supercar", "Common Sedan", "Uncommon Townhouse", "Common Movie Ticket"] },
@@ -16,26 +21,9 @@ const PERSONAS = [
   { name: "Eleni", mints: ["Rare VIP Festival Pass", "Uncommon Concert Ticket", "Common Sedan", "Common Cottage"] },
 ];
 
-async function funder() {
-  const kp = new Ed25519Keypair();
-  const need = PER_WALLET * BigInt(PERSONAS.length) + 2n * SUI;
-  log(`funder ${short(kp.toSuiAddress())} via the local faucet, need ${Number(need) / 1e9} SUI`);
-  for (let attempt = 0; (await balance(kp.toSuiAddress())) < need && attempt < 12; attempt++) await fund(kp.toSuiAddress());
-  const have = await balance(kp.toSuiAddress());
-  if (have < need) throw new Error(`funder has ${Number(have) / 1e9} SUI, needs ${Number(need) / 1e9}`);
-  return kp;
-}
-
-const treasury = await funder();
 const wallets = PERSONAS.map((p) => ({ ...p, kp: new Ed25519Keypair() }));
-{
-  const tx = new Transaction();
-  const coins = tx.splitCoins(tx.gas, wallets.map(() => PER_WALLET));
-  wallets.forEach((w, i) => tx.transferObjects([coins[i]], w.kp.toSuiAddress()));
-  await exec(treasury, tx);
-  log(`funded ${wallets.length} wallets with ${Number(PER_WALLET) / 1e9} SUI each`);
-}
-await sleep(1500);
+await fund(wallets.map((w) => w.kp.toSuiAddress()), PER_WALLET_SUI);
+log(`funded ${wallets.length} wallets with ${PER_WALLET_SUI} SUI each`);
 
 for (const w of wallets) {
   await exec(w.kp, mintTx(w.mints, w.kp.toSuiAddress()));
@@ -76,11 +64,11 @@ if (PRESENTER) {
 }
 
 const record = {
-  network: "localnet", packageId: PACKAGE_ID, createdAt: new Date().toISOString(), presenter: PRESENTER ?? null,
-  treasury: { address: treasury.toSuiAddress(), secretKey: treasury.getSecretKey() },
+  network: NETWORK, packageId: PACKAGE_ID, collectionsPackageId: COLLECTIONS_ID, createdAt: new Date().toISOString(), presenter: PRESENTER ?? null,
   wallets: wallets.map((w) => ({ name: w.name, address: w.kp.toSuiAddress(), secretKey: w.kp.getSecretKey(), nfts: w.nfts.map((n) => n.name) })),
   bids,
 };
 const previous = existsSync(WALLET_FILE) ? JSON.parse(readFileSync(WALLET_FILE, "utf8")) : [];
 writeFileSync(WALLET_FILE, JSON.stringify([...(Array.isArray(previous) ? previous : [previous]), record], null, 2));
-log(`done: ${wallets.length} wallets, ${wallets.reduce((n, w) => n + w.mints.length, 0)} NFTs, ${bids.length} bids on localnet; keys saved to ${WALLET_FILE}`);
+log(`done: ${wallets.length} wallets, ${wallets.reduce((n, w) => n + w.mints.length, 0)} NFTs, ${bids.length} bids on ${NETWORK}; keys saved to ${WALLET_FILE}`);
+await refund();

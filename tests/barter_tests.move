@@ -1,117 +1,214 @@
 #[test_only]
 module nft_barter::barter_tests;
 
-use std::unit_test::{assert_eq, destroy};
-use sui::{event, test_scenario::{return_shared, return_to_sender}};
-use nft_barter::barter::{Self, BidPlaced, BidAccepted, BidCancelled, BidRejected};
-use nft_barter::barter_fixture::{Self as fixture, Sword, Shield, alice, bob};
+use std::{type_name, unit_test::{assert_eq, destroy}};
+use sui::{dynamic_field, event, test_scenario::{return_shared, return_to_sender}};
+use nft_barter::barter::{Self, BidPlaced, BidAccepted, BidCancelled, BidRejected, NftsEscrowed};
+use nft_barter::barter_fixture::{Self as fixture, Helmet, Shield, Sword, alice, bob};
 
 // === Placing ===
 
 #[test]
-fun place_bid_escrows_the_offer_in_a_shared_bid() {
+fun place_shares_a_bid_that_escrows_nfts_of_two_types() {
     let mut f = fixture::start(alice());
-    let swords = f.swords(2);
-    let first_sword_id = object::id(&swords[0]);
-    let second_sword_id = object::id(&swords[1]);
 
-    barter::place_bid<Sword, Shield>(swords, f.sui(0), 1, option::none(), f.ctx!());
+    let offer = f.place_bid(2, 1, 0, option::none());
 
     f.next_tx!(alice(), |f| {
         assert_eq!(f.sword_count(), 0);
+        assert_eq!(f.shield_count(), 0);
         let bid = f.take_bid();
-        assert_eq!(bid.escrowed_nft_id(0), first_sword_id);
-        assert_eq!(bid.escrowed_nft_id(1), second_sword_id);
+        offer.sword_ids().do!(|sword_id| assert!(bid.is_escrowed(sword_id)));
+        offer.shield_ids().do!(|shield_id| assert!(bid.is_escrowed(shield_id)));
         return_shared(bid);
     });
     f.end();
 }
 
 #[test]
-fun place_bid_emits_the_full_offer() {
+fun place_emits_the_offer_by_type_and_in_total() {
     let mut f = fixture::start(alice());
-    let shield_id = f.shield_owned_by(bob());
+    let helmet_id = f.helmet_owned_by(bob());
 
-    barter::place_bid<Sword, Shield>(f.swords(3), f.sui(50), 2, option::some(shield_id), f.ctx!());
+    let offer = f.place_bid(3, 2, 50, option::some(helmet_id));
+
+    let escrowed = event::events_by_type<NftsEscrowed>();
+    assert_eq!(escrowed.length(), 2);
+    let (sword_bid_id, sword_type, sword_ids) = escrowed[0].nfts_escrowed_fields();
+    let (shield_bid_id, shield_type, shield_ids) = escrowed[1].nfts_escrowed_fields();
+    assert_eq!(sword_type, type_name::with_defining_ids<Sword>().into_string());
+    assert_eq!(sword_ids, offer.sword_ids());
+    assert_eq!(shield_type, type_name::with_defining_ids<Shield>().into_string());
+    assert_eq!(shield_ids, offer.shield_ids());
 
     let placed = event::events_by_type<BidPlaced>();
     assert_eq!(placed.length(), 1);
-    let (bid_id, offered_type, requested_type, offered_count, offered_sui, requested_count, target) =
-        placed[0].bid_placed_fields();
+    let (bid_id, requested_type, offered_count, offered_sui, target) = placed[0].bid_placed_fields();
     f.next_tx!(alice(), |f| {
         let bid = f.take_bid();
         assert_eq!(object::id(&bid), bid_id);
         return_shared(bid);
     });
-    assert_eq!(offered_type, std::type_name::with_defining_ids<Sword>().into_string());
-    assert_eq!(requested_type, std::type_name::with_defining_ids<Shield>().into_string());
-    assert_eq!(offered_count, 3);
+    assert_eq!(sword_bid_id, bid_id);
+    assert_eq!(shield_bid_id, bid_id);
+    assert_eq!(requested_type, type_name::with_defining_ids<Helmet>().into_string());
+    assert_eq!(offered_count, 5);
     assert_eq!(offered_sui, 50);
-    assert_eq!(requested_count, 2);
-    assert_eq!(target, option::some(shield_id));
+    assert_eq!(target, option::some(helmet_id));
     f.end();
 }
 
 #[test, expected_failure(abort_code = barter::EEmptyBid, location = barter)]
-fun place_bid_rejects_an_empty_offer() {
+fun place_rejects_a_draft_that_offers_nothing() {
     let mut f = fixture::start(alice());
 
-    barter::place_bid<Sword, Shield>(vector[], f.sui(0), 1, option::none(), f.ctx!());
+    f.place_bid(0, 0, 0, option::none());
 
     f.end();
 }
 
-#[test, expected_failure(abort_code = barter::EInvalidRequestedCount, location = barter)]
-fun place_bid_rejects_a_zero_requested_count() {
+#[test, expected_failure(abort_code = barter::ENoNftsToEscrow, location = barter)]
+fun escrow_rejects_a_call_without_nfts() {
     let mut f = fixture::start(alice());
 
-    barter::place_bid<Sword, Shield>(f.swords(1), f.sui(0), 0, option::none(), f.ctx!());
+    let mut draft = barter::new<Helmet>(f.sui(10), option::none(), f.ctx!());
+    draft.escrow<Sword, Helmet>(vector[]);
+    draft.place(f.ctx!());
 
     f.end();
 }
 
-#[test, expected_failure(abort_code = barter::EEmptyBid, location = barter)]
-fun place_bid_checks_the_offer_before_the_requested_count() {
+#[test]
+fun a_bid_of_exactly_the_maximum_is_escrowed_and_released() {
     let mut f = fixture::start(alice());
 
-    barter::place_bid<Sword, Shield>(vector[], f.sui(0), 0, option::none(), f.ctx!());
+    let offer = f.place_bid(barter::max_offered_nfts() - 1, 1, 0, option::none());
 
+    f.next_tx!(alice(), |f| {
+        let bid = f.take_bid();
+        let release = bid.cancel(f.ctx!());
+        f.settle(release, offer);
+    });
+    f.next_tx!(alice(), |f| assert_eq!(f.sword_count(), barter::max_offered_nfts() - 1));
+    f.end();
+}
+
+#[test, expected_failure(abort_code = barter::ETooManyOfferedNfts, location = barter)]
+fun escrow_rejects_one_nft_more_than_the_maximum() {
+    let mut f = fixture::start(alice());
+
+    f.place_bid(barter::max_offered_nfts(), 1, 0, option::none());
+
+    f.end();
+}
+
+// === Receipts ===
+
+#[test]
+fun place_hands_the_bidder_a_receipt_for_the_bid() {
+    let mut f = fixture::start(alice());
+
+    f.place_bid(1, 0, 0, option::none());
+
+    f.next_tx!(alice(), |f| {
+        let bid = f.take_bid();
+        let receipt = f.take_receipt();
+        assert_eq!(receipt.receipt_bid_id(), object::id(&bid));
+        return_to_sender(f.scenario_mut(), receipt);
+        return_shared(bid);
+    });
+    f.next_tx!(bob(), |f| assert!(!f.has_receipt()));
+    f.end();
+}
+
+#[test]
+fun destroy_receipt_deletes_the_receipt_and_the_bidder_can_still_cancel() {
+    let mut f = fixture::start(alice());
+    let offer = f.place_bid(1, 0, 0, option::none());
+
+    f.next_tx!(alice(), |f| f.take_receipt().destroy_receipt());
+
+    f.next_tx!(alice(), |f| {
+        assert!(!f.has_receipt());
+        let bid = f.take_bid();
+        let release = bid.cancel(f.ctx!());
+        f.settle(release, offer);
+    });
+    f.next_tx!(alice(), |f| assert_eq!(f.sword_count(), 1));
+    f.end();
+}
+
+// === Notices ===
+
+#[test]
+fun place_marks_the_targeted_nft_with_a_notice_of_the_bid() {
+    let mut f = fixture::start(alice());
+    let helmet_id = f.helmet_owned_by(bob());
+
+    f.place_bid(1, 0, 0, option::some(helmet_id));
+
+    f.next_tx!(alice(), |f| {
+        let bid = f.take_bid();
+        let notice = f.take_notice_on(helmet_id);
+        assert_eq!(notice.notice_bid_id(), object::id(&bid));
+        f.return_notice_to(notice, helmet_id);
+        return_shared(bid);
+    });
+    f.end();
+}
+
+#[test]
+fun place_leaves_no_notice_for_an_untargeted_bid() {
+    let mut f = fixture::start(alice());
+    let helmet_id = f.helmet_owned_by(bob());
+
+    f.place_bid(1, 0, 0, option::none());
+
+    f.next_tx!(alice(), |f| assert!(!f.has_notice_on(helmet_id)));
     f.end();
 }
 
 // === Accepting ===
 
 #[test]
-fun accept_bid_swaps_the_escrow_for_the_counter_nfts() {
+fun accept_swaps_an_escrow_of_two_types_for_the_counter_nfts() {
     let mut f = fixture::start(alice());
-    barter::place_bid<Sword, Shield>(f.swords(3), f.sui(0), 1, option::none(), f.ctx!());
+    let offer = f.place_bid(3, 2, 0, option::none());
 
     f.next_tx!(bob(), |f| {
         let bid = f.take_bid();
         let bid_id = object::id(&bid);
-        let shield = f.new_shield();
-        bid.accept_bid(vector[shield], f.ctx!());
-        assert_eq!(event::events_by_type<BidAccepted>().map!(|e| e.bid_accepted_id()), vector[bid_id]);
+        let helmet = f.new_helmet();
+        let helmet_id = object::id(&helmet);
+        let release = bid.accept(helmet, f.ctx!());
+        f.settle(release, offer);
+        let accepted = event::events_by_type<BidAccepted>();
+        assert_eq!(accepted.length(), 1);
+        let (accepted_bid_id, given_nft_id) = accepted[0].bid_accepted_fields();
+        assert_eq!(accepted_bid_id, bid_id);
+        assert_eq!(given_nft_id, helmet_id);
     });
 
     f.next_tx!(bob(), |f| {
         assert_eq!(f.sword_count(), 3);
+        assert_eq!(f.shield_count(), 2);
         assert!(!f.has_sui());
     });
-    f.next_tx!(alice(), |f| assert_eq!(f.shield_count(), 1));
+    f.next_tx!(alice(), |f| assert_eq!(f.helmet_count(), 1));
     assert!(!f.has_bid());
     f.end();
 }
 
 #[test]
-fun accept_bid_pays_the_escrowed_sui_to_the_acceptor() {
+fun accept_pays_the_escrowed_sui_to_the_acceptor() {
     let mut f = fixture::start(alice());
-    barter::place_bid<Sword, Shield>(f.swords(2), f.sui(50), 1, option::none(), f.ctx!());
+    let offer = f.place_bid(2, 0, 50, option::none());
 
     f.next_tx!(bob(), |f| {
         let bid = f.take_bid();
-        let shield = f.new_shield();
-        bid.accept_bid(vector[shield], f.ctx!());
+        let helmet = f.new_helmet();
+        let release = bid.accept(helmet, f.ctx!());
+        f.settle(release, offer);
     });
 
     f.next_tx!(bob(), |f| {
@@ -122,76 +219,33 @@ fun accept_bid_pays_the_escrowed_sui_to_the_acceptor() {
 }
 
 #[test]
-fun accept_bid_works_for_a_sui_only_offer() {
+fun accept_works_for_a_sui_only_offer() {
     let mut f = fixture::start(alice());
-    let shield_id = f.shield_owned_by(bob());
-    barter::place_bid<Sword, Shield>(vector[], f.sui(10), 1, option::some(shield_id), f.ctx!());
+    let helmet_id = f.helmet_owned_by(bob());
+    f.place_bid(0, 0, 10, option::some(helmet_id));
 
     f.next_tx!(bob(), |f| {
         let bid = f.take_bid();
-        let shield = f.take_shield();
-        bid.accept_bid(vector[shield], f.ctx!());
+        let helmet = f.take_helmet();
+        bid.accept(helmet, f.ctx!()).finish(f.ctx!());
     });
 
     f.next_tx!(bob(), |f| assert_eq!(f.sui_received(), 10));
-    f.next_tx!(alice(), |f| assert_eq!(f.shield_count(), 1));
+    f.next_tx!(alice(), |f| assert_eq!(f.helmet_count(), 1));
     f.end();
 }
 
-#[test]
-fun accept_bid_delivers_every_requested_nft_to_the_bidder() {
+#[test, expected_failure(abort_code = barter::ENotTargetNft, location = barter)]
+fun accept_rejects_an_nft_other_than_the_target() {
     let mut f = fixture::start(alice());
-    let shield_id = f.shield_owned_by(bob());
-    barter::place_bid<Sword, Shield>(f.swords(1), f.sui(0), 2, option::some(shield_id), f.ctx!());
+    let helmet_id = f.helmet_owned_by(bob());
+    let offer = f.place_bid(1, 0, 0, option::some(helmet_id));
 
     f.next_tx!(bob(), |f| {
         let bid = f.take_bid();
-        let target = f.take_shield();
-        let extra = f.new_shield();
-        bid.accept_bid(vector[extra, target], f.ctx!());
-    });
-
-    f.next_tx!(alice(), |f| assert_eq!(f.shield_count(), 2));
-    f.end();
-}
-
-#[test, expected_failure(abort_code = barter::EInvalidCounterCount, location = barter)]
-fun accept_bid_rejects_the_wrong_number_of_counter_nfts() {
-    let mut f = fixture::start(alice());
-    barter::place_bid<Sword, Shield>(f.swords(1), f.sui(0), 1, option::none(), f.ctx!());
-
-    f.next_tx!(bob(), |f| {
-        let bid = f.take_bid();
-        let first = f.new_shield();
-        let second = f.new_shield();
-        bid.accept_bid(vector[first, second], f.ctx!());
-    });
-    f.end();
-}
-
-#[test, expected_failure(abort_code = barter::ETargetNftNotProvided, location = barter)]
-fun accept_bid_rejects_a_counter_offer_without_the_target() {
-    let mut f = fixture::start(alice());
-    let shield_id = f.shield_owned_by(bob());
-    barter::place_bid<Sword, Shield>(f.swords(1), f.sui(0), 1, option::some(shield_id), f.ctx!());
-
-    f.next_tx!(bob(), |f| {
-        let bid = f.take_bid();
-        let other_shield = f.new_shield();
-        bid.accept_bid(vector[other_shield], f.ctx!());
-    });
-    f.end();
-}
-
-#[test, expected_failure(abort_code = barter::EInvalidCounterCount, location = barter)]
-fun accept_bid_checks_the_count_before_the_target() {
-    let mut f = fixture::start(alice());
-    let shield_id = f.shield_owned_by(bob());
-    barter::place_bid<Sword, Shield>(f.swords(1), f.sui(0), 1, option::some(shield_id), f.ctx!());
-
-    f.next_tx!(bob(), |f| {
-        let bid = f.take_bid();
-        bid.accept_bid(vector[], f.ctx!());
+        let other_helmet = f.new_helmet();
+        let release = bid.accept(other_helmet, f.ctx!());
+        f.settle(release, offer);
     });
     f.end();
 }
@@ -199,19 +253,21 @@ fun accept_bid_checks_the_count_before_the_target() {
 // === Cancelling ===
 
 #[test]
-fun cancel_bid_returns_the_escrow_and_sui_to_the_bidder() {
+fun cancel_returns_the_escrow_and_sui_to_the_bidder() {
     let mut f = fixture::start(alice());
-    barter::place_bid<Sword, Shield>(f.swords(2), f.sui(30), 1, option::none(), f.ctx!());
+    let offer = f.place_bid(2, 1, 30, option::none());
 
     f.next_tx!(alice(), |f| {
         let bid = f.take_bid();
         let bid_id = object::id(&bid);
-        bid.cancel_bid(f.ctx!());
+        let release = bid.cancel(f.ctx!());
+        f.settle(release, offer);
         assert_eq!(event::events_by_type<BidCancelled>().map!(|e| e.bid_cancelled_id()), vector[bid_id]);
     });
 
     f.next_tx!(alice(), |f| {
         assert_eq!(f.sword_count(), 2);
+        assert_eq!(f.shield_count(), 1);
         assert_eq!(f.sui_received(), 30);
     });
     assert!(!f.has_bid());
@@ -219,13 +275,14 @@ fun cancel_bid_returns_the_escrow_and_sui_to_the_bidder() {
 }
 
 #[test, expected_failure(abort_code = barter::ENotBidder, location = barter)]
-fun cancel_bid_rejects_anyone_but_the_bidder() {
+fun cancel_rejects_anyone_but_the_bidder() {
     let mut f = fixture::start(alice());
-    barter::place_bid<Sword, Shield>(f.swords(1), f.sui(0), 1, option::none(), f.ctx!());
+    let offer = f.place_bid(1, 0, 0, option::none());
 
     f.next_tx!(bob(), |f| {
         let bid = f.take_bid();
-        bid.cancel_bid(f.ctx!());
+        let release = bid.cancel(f.ctx!());
+        f.settle(release, offer);
     });
     f.end();
 }
@@ -233,54 +290,107 @@ fun cancel_bid_rejects_anyone_but_the_bidder() {
 // === Rejecting ===
 
 #[test]
-fun reject_bid_returns_the_escrow_to_the_bidder() {
+fun reject_returns_the_escrow_to_the_bidder_whoever_delivers_it() {
     let mut f = fixture::start(alice());
-    let shield_id = f.shield_owned_by(bob());
-    barter::place_bid<Sword, Shield>(f.swords(3), f.sui(5), 1, option::some(shield_id), f.ctx!());
+    let helmet_id = f.helmet_owned_by(bob());
+    let offer = f.place_bid(3, 1, 5, option::some(helmet_id));
 
     f.next_tx!(bob(), |f| {
         let bid = f.take_bid();
         let bid_id = object::id(&bid);
-        let shield = f.take_shield();
-        bid.reject_bid(&shield, f.ctx!());
-        return_to_sender(f.scenario_mut(), shield);
+        let helmet = f.take_helmet();
+        let (release, helmet) = bid.reject(helmet);
+        f.settle(release, offer);
+        return_to_sender(f.scenario_mut(), helmet);
         assert_eq!(event::events_by_type<BidRejected>().map!(|e| e.bid_rejected_id()), vector[bid_id]);
     });
 
     f.next_tx!(alice(), |f| {
         assert_eq!(f.sword_count(), 3);
+        assert_eq!(f.shield_count(), 1);
         assert_eq!(f.sui_received(), 5);
     });
-    f.next_tx!(bob(), |f| assert_eq!(f.shield_count(), 1));
+    f.next_tx!(bob(), |f| {
+        assert_eq!(f.helmet_count(), 1);
+        assert_eq!(f.sword_count(), 0);
+    });
     assert!(!f.has_bid());
     f.end();
 }
 
 #[test, expected_failure(abort_code = barter::EBidNotTargeted, location = barter)]
-fun reject_bid_rejects_an_untargeted_bid() {
+fun reject_rejects_an_untargeted_bid() {
     let mut f = fixture::start(alice());
-    barter::place_bid<Sword, Shield>(f.swords(1), f.sui(0), 1, option::none(), f.ctx!());
+    let offer = f.place_bid(1, 0, 0, option::none());
 
     f.next_tx!(bob(), |f| {
         let bid = f.take_bid();
-        let shield = f.new_shield();
-        bid.reject_bid(&shield, f.ctx!());
-        destroy(shield);
+        let helmet = f.new_helmet();
+        let (release, helmet) = bid.reject(helmet);
+        f.settle(release, offer);
+        destroy(helmet);
     });
     f.end();
 }
 
 #[test, expected_failure(abort_code = barter::ENotTargetNftOwner, location = barter)]
-fun reject_bid_rejects_a_different_nft_than_the_target() {
+fun reject_rejects_a_different_nft_than_the_target() {
     let mut f = fixture::start(alice());
-    let shield_id = f.shield_owned_by(bob());
-    barter::place_bid<Sword, Shield>(f.swords(1), f.sui(0), 1, option::some(shield_id), f.ctx!());
+    let helmet_id = f.helmet_owned_by(bob());
+    let offer = f.place_bid(1, 0, 0, option::some(helmet_id));
 
     f.next_tx!(bob(), |f| {
         let bid = f.take_bid();
-        let other_shield = f.new_shield();
-        bid.reject_bid(&other_shield, f.ctx!());
-        destroy(other_shield);
+        let other_helmet = f.new_helmet();
+        let (release, other_helmet) = bid.reject(other_helmet);
+        f.settle(release, offer);
+        destroy(other_helmet);
+    });
+    f.end();
+}
+
+// === Releasing ===
+
+#[test, expected_failure(abort_code = barter::EEscrowNotEmpty, location = barter)]
+fun finish_rejects_a_release_with_nfts_still_escrowed() {
+    let mut f = fixture::start(alice());
+    let offer = f.place_bid(2, 1, 0, option::none());
+
+    f.next_tx!(bob(), |f| {
+        let bid = f.take_bid();
+        let helmet = f.new_helmet();
+        let mut release = bid.accept(helmet, f.ctx!());
+        release.deliver<Sword>(offer.sword_ids());
+        release.finish(f.ctx!());
+    });
+    f.end();
+}
+
+#[test, expected_failure(abort_code = dynamic_field::EFieldTypeMismatch, location = dynamic_field)]
+fun deliver_rejects_the_wrong_type_for_an_escrowed_nft() {
+    let mut f = fixture::start(alice());
+    let offer = f.place_bid(1, 0, 0, option::none());
+
+    f.next_tx!(alice(), |f| {
+        let bid = f.take_bid();
+        let mut release = bid.cancel(f.ctx!());
+        release.deliver<Shield>(offer.sword_ids());
+        release.finish(f.ctx!());
+    });
+    f.end();
+}
+
+#[test, expected_failure(abort_code = dynamic_field::EFieldDoesNotExist, location = dynamic_field)]
+fun deliver_rejects_an_nft_the_bid_does_not_escrow() {
+    let mut f = fixture::start(alice());
+    let offer = f.place_bid(1, 0, 0, option::none());
+    let helmet_id = f.helmet_owned_by(bob());
+
+    f.next_tx!(alice(), |f| {
+        let bid = f.take_bid();
+        let mut release = bid.cancel(f.ctx!());
+        release.deliver<Sword>(vector[helmet_id]);
+        f.settle(release, offer);
     });
     f.end();
 }
@@ -290,19 +400,23 @@ fun reject_bid_rejects_a_different_nft_than_the_target() {
 #[test]
 fun a_bid_follows_the_target_nft_to_its_new_owner() {
     let mut f = fixture::start(alice());
-    let shield_id = f.shield_owned_by(bob());
-    barter::place_bid<Sword, Shield>(f.swords(1), f.sui(0), 1, option::some(shield_id), f.ctx!());
+    let helmet_id = f.helmet_owned_by(bob());
+    let offer = f.place_bid(1, 1, 0, option::some(helmet_id));
 
-    // Bob gives the shield away; Carol, its new owner, can accept the bid.
+    // Bob gives the helmet away; Carol, its new owner, can accept the bid.
     let carol = @0xCA201;
-    f.next_tx!(bob(), |f| transfer::public_transfer(f.take_shield(), carol));
+    f.next_tx!(bob(), |f| transfer::public_transfer(f.take_helmet(), carol));
     f.next_tx!(carol, |f| {
         let bid = f.take_bid();
-        let shield = f.take_shield();
-        bid.accept_bid(vector[shield], f.ctx!());
+        let helmet = f.take_helmet();
+        let release = bid.accept(helmet, f.ctx!());
+        f.settle(release, offer);
     });
 
-    f.next_tx!(carol, |f| assert_eq!(f.sword_count(), 1));
-    f.next_tx!(alice(), |f| assert_eq!(f.shield_count(), 1));
+    f.next_tx!(carol, |f| {
+        assert_eq!(f.sword_count(), 1);
+        assert_eq!(f.shield_count(), 1);
+    });
+    f.next_tx!(alice(), |f| assert_eq!(f.helmet_count(), 1));
     f.end();
 }

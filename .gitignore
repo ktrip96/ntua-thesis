@@ -4,8 +4,10 @@ app/dist/
 build/
 .verify-shots/
 
-# local environment and ephemeral publications
+# generated environment, the checks' own copy of the collections, ephemeral publications
 app/.env
+.test-collections
+app/.run-accounts/
 app/.demo-wallets.*.json
 Pub.*.toml
 

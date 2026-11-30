@@ -51,7 +51,7 @@ export function MintPage() {
     <div>
       <PageHeader
         title="Mint"
-        description="Free and unlimited on this local network. Stock up, then go make offers."
+        description="Free and unlimited on testnet. Stock up, then go make offers."
       />
 
       <div className="mb-3.5 flex gap-1.5 overflow-x-auto md:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

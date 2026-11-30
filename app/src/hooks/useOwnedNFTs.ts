@@ -34,21 +34,20 @@ async function listOwnedOfType(
   return nfts;
 }
 
+// The node filters owned objects by one type, so each collection is its own query.
+export async function listOwnedNfts(client: ClientWithCoreApi, owner: string): Promise<Nft[]> {
+  const perCollection = await Promise.all(
+    COLLECTIONS.map((c) => listOwnedOfType(client, owner, c.type)),
+  );
+  return perCollection.flat();
+}
+
 export function useOwnedNFTs(address: string | undefined) {
   const client = useCurrentClient();
 
   return useQuery({
     queryKey: ["ownedNFTs", address],
-    queryFn: async (): Promise<Nft[]> => {
-      if (!address) return [];
-
-      // The node filters owned objects by one type, so each collection is its own query.
-      const perCollection = await Promise.all(
-        COLLECTIONS.map((c) => listOwnedOfType(client, address, c.type)),
-      );
-
-      return perCollection.flat();
-    },
+    queryFn: (): Promise<Nft[]> => (address ? listOwnedNfts(client, address) : Promise.resolve([])),
     enabled: !!address,
   });
 }

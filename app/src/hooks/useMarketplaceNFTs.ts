@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCurrentClient } from "@mysten/dapp-kit-react";
 import { COLLECTIONS } from "@/config/catalog";
-import { fetchObjects, listAllEvents, nftFromObject } from "@/lib/bidEnriched";
-import type { Nft, NftMintedEvent } from "@/types";
+import { fetchObjects, nftFromObject } from "@/lib/bidEnriched";
+import { listObjectIdsOfType } from "@/lib/liveObjects";
+import type { Nft } from "@/types";
 
 export function useMarketplaceNFTs() {
   const client = useCurrentClient();
@@ -10,20 +11,9 @@ export function useMarketplaceNFTs() {
   return useQuery({
     queryKey: ["marketplaceNFTs"],
     queryFn: async (): Promise<Nft[]> => {
-      // Each collection announces its mints with its own module's event.
-      const perCollection = await Promise.all(
-        COLLECTIONS.map((c) => listAllEvents(client, `${c.module}::NftMinted`)),
-      );
-      const events = perCollection.flat();
-
-      if (events.length === 0) return [];
-
-      const nftIds = events
-        .map((e) => (e.json as unknown as NftMintedEvent | null)?.nft_id)
-        .filter((id): id is string => !!id);
-      const uniqueIds = [...new Set(nftIds)];
-
-      const objects = await fetchObjects(client, uniqueIds);
+      const perCollection = await Promise.all(COLLECTIONS.map((c) => listObjectIdsOfType(c.type)));
+      // The index says which NFTs exist; their owner and fields are read from the full node.
+      const objects = await fetchObjects(client, perCollection.flat());
 
       const nfts: Nft[] = [];
       for (const obj of objects) {
