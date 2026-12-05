@@ -1,28 +1,23 @@
 \begin{english}
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
-In the best-known NFT marketplaces of the Web3 ecosystem, the price of a purchase or of an
-offer is always a currency. A user cannot offer NFTs of their own for someone else's NFT:
-they must first sell and then buy.
+In the most popular NFT marketplaces of the Web3 ecosystem by trading volume, anyone who wants to sell or buy
+an NFT does so with a currency. A user who wants to give NFTs of their own for someone else's
+NFT must first sell and then buy, or arrange the exchange with the other user outside the
+marketplace. However, a sale can take a long time, because NFTs do not easily find a buyer,
+and an agreement outside the marketplace requires each user to trust the other.
 
 This diploma thesis designs, implements and evaluates a barter marketplace on the Sui
-blockchain. Through the application a user mints NFTs, browses the NFTs of other users and
-places a bid on any of them, offering NFTs of their own from any collections, an amount of
-SUI, or both. The owner of the requested NFT sees the bids they have received and can
-accept one, in which case the exchange completes at once, or reject it, in which case
-what was offered returns to the bidder. The bidder can also cancel their bid at any time.
-While a bid is pending, what was offered is held by a smart contract and not by a third
-party, and the exchange happens whole or not at all, with no intermediary and no fees.
+blockchain. In this marketplace, a user mints NFTs, browses the NFTs of other users and places
+a bid on any of them, offering NFTs of their own from any collection, an amount of SUI, or
+both. This logic is implemented in a smart contract, and a web application lets any user
+work with it.
 
-The system is deployed on the Sui test network (testnet) and was evaluated there. Its
-correct operation was verified with automated tests of the contract and of the application,
-and its behaviour was examined with many concurrent users and with large bids. The
-evaluation showed that exchanging NFTs for NFTs across different collections can be
-implemented entirely on chain. The thesis also records the limits of the system and
-proposes future extensions.
+The contract and the application run on the Sui test network (testnet) and were evaluated
+there. We checked their operation with automated tests, and we measured how they behave
+with many concurrent users and with large bids.
 
 \vspace{0.3cm}
-\noindent\textbf{Keywords:} blockchain, Sui, Move, NFT, marketplace, barter, bid, escrow,
-atomic swap, smart contract, dApp, cross-collection
+\noindent\textbf{Keywords:} Sui, Move, NFT, marketplace, barter, smart contract
 \end{english}
 \clearpage

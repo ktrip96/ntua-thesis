@@ -45,7 +45,7 @@
 \usepackage[hidelinks,unicode]{hyperref}
 
 % ---------- Βιβλιογραφία ----------
-\usepackage[backend=bibtex,style=numeric,sorting=none,maxbibnames=6,doi=false]{biblatex}
+\usepackage[backend=bibtex,style=numeric,sorting=none,maxbibnames=6]{biblatex}
 \addbibresource{bibliography.bib}
 \setcounter{biburlnumpenalty}{9000}
 \setcounter{biburllcpenalty}{7000}
@@ -90,6 +90,7 @@
 \newcommand{\en}[1]{\textenglish{#1}}          % αγγλικός όρος μέσα σε ελληνικό κείμενο
 \newcommand{\code}[1]{\texttt{#1}}
 % Διαδικτυακή πηγή σε υποσημείωση: φορέας, τίτλος, διεύθυνση.
+\expandafter\def\expandafter\UrlBreaks\expandafter{\UrlBreaks\do\-}
 \newcommand{\web}[3]{\footnote{\raggedright\en{#1, \emph{#2}}, \url{#3}.}}
 \newcommand{\repolink}{\url{https://github.com/ktrip96/ntua-thesis}}
 \newcommand{\tn}[1]{{\ttfamily\scriptsize #1}}  % breakable test names in tables
@@ -106,9 +107,25 @@
 \newcommand{\thesistitleen}{Building an Advanced NFT Marketplace on the Sui Blockchain: Bids with NFTs from Different Collections}
 \newcommand{\authorname}{Κωνσταντίνος Τριπαλιτάκης}
 \newcommand{\authornamegen}{Κωνσταντίνου Τριπαλιτάκη}
-\newcommand{\supervisorname}{Μάριος Κόνιαρης}
+\newcommand{\supervisorname}{Παναγιώτης Τσανάκας}
+\newcommand{\cosupervisorname}{Μάριος Κόνιαρης}
 \newcommand{\schoolname}{Σχολή Ηλεκτρολόγων Μηχανικών και Μηχανικών Υπολογιστών}
-\newcommand{\thesisdate}{Νοέμβριος 2026}
+\newcommand{\schoolnameuc}{ΣΧΟΛΗ ΗΛΕΚΤΡΟΛΟΓΩΝ ΜΗΧΑΝΙΚΩΝ ΚΑΙ ΜΗΧΑΝΙΚΩΝ ΥΠΟΛΟΓΙΣΤΩΝ}
+\newcommand{\divisionnameuc}{ΤΟΜΕΑΣ ΤΕΧΝΟΛΟΓΙΑΣ ΠΛΗΡΟΦΟΡΙΚΗΣ ΚΑΙ ΥΠΟΛΟΓΙΣΤΩΝ}
+\newcommand{\authornamegenuc}{ΚΩΝΣΤΑΝΤΙΝΟΥ ΤΡΙΠΑΛΙΤΑΚΗ}
+\newcommand{\authornamerev}{Τριπαλιτάκης Κωνσταντίνος}
+\newcommand{\supervisortitle}{Καθηγητής Ε.Μ.Π.}
+\newcommand{\cosupervisortitle}{Μέλος Ε.ΔΙ.Π. Ε.Μ.Π.}
+\newcommand{\thesisdate}{Δεκέμβριος 2026}
+\newcommand{\thesisyear}{2026}
+% Συμπληρώνονται πριν από την κατάθεση:
+\newcommand{\examdate}{\makebox[3.5cm]{\dotfill}}
+\newcommand{\committeeone}{\supervisorname}
+\newcommand{\committeeonetitle}{\supervisortitle}
+\newcommand{\committeetwo}{\mbox{}}
+\newcommand{\committeetwotitle}{\mbox{}}
+\newcommand{\committeethree}{\mbox{}}
+\newcommand{\committeethreetitle}{\mbox{}}
 \newcommand{\institution}{ΕΘΝΙΚΟ ΜΕΤΣΟΒΙΟ ΠΟΛΥΤΕΧΝΕΙΟ}
 
 \begin{document}
@@ -116,7 +133,7 @@
 % ================= ΠΡΟΜΕΤΩΠΙΔΑ =================
 \pagenumbering{roman}
 \input{frontmatter/titlepage}
-% \input{frontmatter/committee} % σελίδα έγκρισης: ενεργοποίηση μετά την εξέταση
+\input{frontmatter/committee}
 \input{frontmatter/copyright}
 \input{frontmatter/abstract_gr}
 \input{frontmatter/abstract_en}
@@ -138,6 +155,6 @@
 
 % ================= ΟΠΙΣΘΟΦΥΛΛΑ =================
 \printbibliography[heading=bibintoc,title={Βιβλιογραφία}]
-\input{backmatter/abbreviations}
+% \input{backmatter/abbreviations}
 
 \end{document}
