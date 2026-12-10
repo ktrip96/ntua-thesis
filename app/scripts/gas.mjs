@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { Ed25519Keypair } from "@mysten/sui/keypairs/ed25519";
 import { Transaction } from "@mysten/sui/transactions";
 import { normalizeStructTag } from "@mysten/sui/utils";
@@ -66,6 +66,11 @@ await fund([alice, bob], 3);
 for (const kp of [alice, bob]) { const tx = new Transaction(); tx.transferObjects([tx.splitCoins(tx.gas, [1n])[0]], kp.toSuiAddress()); tx.setSender(kp.toSuiAddress()); await client.core.signAndExecuteTransaction({ transaction: tx, signer: kp }); }
 await new Promise(r => setTimeout(r, 1500));
 console.log("label".padEnd(26), "comp".padStart(9), "storage".padStart(10), "rebate".padStart(10), "net".padStart(11));
+// ONLY=kiosk repeats the Kiosk baseline alone and leaves the barter rows of the saved file as they are.
+const KIOSK_ONLY = process.env.ONLY === "kiosk";
+const take = (arr, n) => arr.splice(0, n);
+
+if (!KIOSK_ONLY) {
 
 await measure("mint x1", alice, mintTx(1, A));
 await measure("mint x3", alice, mintTx(3, A));
@@ -75,7 +80,6 @@ for (const [kp, to, n, module] of [[bob, B, 7, "house"], [alice, A, 1, "house"],
 const bobNfts = await owned(B, HOUSE), aliceNfts = await owned(A, CAR);
 // Read now: the accepted bids below hand Alice more houses.
 const aliceHouse = await owned(A, HOUSE), aliceTicket = await owned(A, TICKET);
-const take = (arr, n) => arr.splice(0, n);
 const cars = (n) => ({ [CAR]: take(aliceNfts, n) });
 
 const o1 = {}, o2 = cars(1), o3 = cars(3), o4 = cars(3);
@@ -96,9 +100,11 @@ await measure("cancel: 1 NFT", alice, closeTx("cancel", p6, o6, undefined, { rec
 const o7 = { ...cars(1), [HOUSE]: aliceHouse, [TICKET]: aliceTicket };
 const p7 = bidIdOf(await measure("place: 3 NFTs of 3 collections", alice, placeTx(o7, 0n, bobNfts[6])));
 await measure("accept: 3 NFTs of 3 collections", bob, acceptTx(p7, bobNfts[6], o7));
+}
 
 // Baseline: the same car-for-house exchange done without barter, as two sales through the
-// framework's Kiosk (list + purchase, twice), with an empty transfer policy and no marketplace fee.
+// framework's Kiosk, with an empty transfer policy and no marketplace fee. Like a bid, each
+// user's consecutive steps share one transaction, so the two sales take four transactions.
 const KIOSK = "0x2::kiosk", POLICY = "0x2::transfer_policy", PRICE = 1_000_000_000n;
 // A purchase needs a TransferPolicy, which only the package publisher can create: the CLI account.
 async function policyFor(type, moduleName) {
@@ -119,29 +125,50 @@ async function policyFor(type, moduleName) {
   return id;
 }
 async function kioskOf(a) { const { objects } = await client.core.listOwnedObjects({ owner: a, type: `${KIOSK}::KioskOwnerCap`, include: { json: true } }); return { cap: objects[0].objectId, kiosk: objects[0].json.for }; }
-function kioskTx() { const tx = new Transaction(); tx.moveCall({ target: `${KIOSK}::default` }); return tx; }
-function listTx(k, type, nft) { const tx = new Transaction(); tx.moveCall({ target: `${KIOSK}::place_and_list`, typeArguments: [type], arguments: [tx.object(k.kiosk), tx.object(k.cap), tx.object(nft), tx.pure.u64(PRICE)] }); return tx; }
-function purchaseTx(k, type, nft, policy, buyer) { const tx = new Transaction(); const [payment] = tx.splitCoins(tx.gas, [PRICE]); const [item, request] = tx.moveCall({ target: `${KIOSK}::purchase`, typeArguments: [type], arguments: [tx.object(k.kiosk), tx.pure.id(nft), payment] }); tx.moveCall({ target: `${POLICY}::confirm_request`, typeArguments: [type], arguments: [tx.object(policy), request] }); tx.transferObjects([item], buyer); return tx; }
-function withdrawTx(k, to) { const tx = new Transaction(); const [proceeds] = tx.moveCall({ target: `${KIOSK}::withdraw`, arguments: [tx.object(k.kiosk), tx.object(k.cap), tx.pure.option("u64", null)] }); tx.transferObjects([proceeds], to); return tx; }
+// The steps below add their commands to a transaction, so one user's consecutive steps can share it.
+const newKiosk = (tx) => { const [kiosk, cap] = tx.moveCall({ target: `${KIOSK}::new` }); return { kiosk, cap }; };
+const openKiosk = (tx, k, owner) => { tx.moveCall({ target: "0x2::transfer::public_share_object", typeArguments: [`${KIOSK}::Kiosk`], arguments: [k.kiosk] }); tx.transferObjects([k.cap], owner); };
+const mine = (tx, k) => ({ kiosk: tx.object(k.kiosk), cap: tx.object(k.cap) });
+const list = (tx, k, type, nft) => tx.moveCall({ target: `${KIOSK}::place_and_list`, typeArguments: [type], arguments: [k.kiosk, k.cap, tx.object(nft), tx.pure.u64(PRICE)] });
+function purchase(tx, seller, type, nft, policy, buyer) { const [payment] = tx.splitCoins(tx.gas, [PRICE]); const [item, request] = tx.moveCall({ target: `${KIOSK}::purchase`, typeArguments: [type], arguments: [tx.object(seller.kiosk), tx.pure.id(nft), payment] }); tx.moveCall({ target: `${POLICY}::confirm_request`, typeArguments: [type], arguments: [tx.object(policy), request] }); tx.transferObjects([item], buyer); }
+function withdraw(tx, k, to) { const [proceeds] = tx.moveCall({ target: `${KIOSK}::withdraw`, arguments: [k.kiosk, k.cap, tx.pure.option("u64", null)] }); tx.transferObjects([proceeds], to); }
+const build = (steps) => { const tx = new Transaction(); steps(tx); return tx; };
 
 const kioskRows = [];
 const carPolicy = await policyFor(CAR, "car"), housePolicy = await policyFor(HOUSE, "house");
-const [car] = take(aliceNfts, 1), house = (await owned(B, HOUSE))[0];
-await measure("kiosk: create (Alice)", alice, kioskTx(), kioskRows);
-await measure("kiosk: create (Bob)", bob, kioskTx(), kioskRows);
-const aliceKiosk = await kioskOf(A), bobKiosk = await kioskOf(B);
-await measure("kiosk: list car (Alice)", alice, listTx(aliceKiosk, CAR, car), kioskRows);
-await measure("kiosk: purchase car (Bob)", bob, purchaseTx(aliceKiosk, CAR, car, carPolicy, B), kioskRows);
-await measure("kiosk: list house (Bob)", bob, listTx(bobKiosk, HOUSE, house), kioskRows);
-await measure("kiosk: purchase house (Alice)", alice, purchaseTx(bobKiosk, HOUSE, house, housePolicy, A), kioskRows);
-await measure("kiosk: withdraw proceeds (Alice)", alice, withdrawTx(aliceKiosk, A), kioskRows);
-await measure("kiosk: withdraw proceeds (Bob)", bob, withdrawTx(bobKiosk, B), kioskRows);
+// Two cars and two houses of their own, so the baseline does not depend on what the bids above left.
+for (const [kp, to, module] of [[alice, A, "car"], [bob, B, "house"]]) { const tx = mintTx(2, to, module); tx.setSender(to); await client.core.waitForTransaction({ digest: (await client.core.signAndExecuteTransaction({ transaction: tx, signer: kp })).Transaction.digest }); }
+const kioskCars = (await owned(A, CAR)).slice(0, 2), kioskHouses = (await owned(B, HOUSE)).slice(0, 2);
 const swapped = async (id) => (await client.core.getObject({ objectId: id })).object.owner.AddressOwner;
+
+// First exchange: neither user has a Kiosk yet, so each creates one in their first transaction.
+let [car, house] = [kioskCars[0], kioskHouses[0]];
+await measure("kiosk: create + list car (Alice)", alice, build(tx => { const k = newKiosk(tx); list(tx, k, CAR, car); openKiosk(tx, k, A); }), kioskRows);
+const aliceKiosk = await kioskOf(A);
+await measure("kiosk: create + purchase car + list house (Bob)", bob, build(tx => { const k = newKiosk(tx); purchase(tx, aliceKiosk, CAR, car, carPolicy, B); list(tx, k, HOUSE, house); openKiosk(tx, k, B); }), kioskRows);
+const bobKiosk = await kioskOf(B);
+await measure("kiosk: purchase house + withdraw (Alice)", alice, build(tx => { purchase(tx, bobKiosk, HOUSE, house, housePolicy, A); withdraw(tx, mine(tx, aliceKiosk), A); }), kioskRows);
+await measure("kiosk: withdraw (Bob)", bob, build(tx => withdraw(tx, mine(tx, bobKiosk), B)), kioskRows);
 if ((await swapped(car)) !== B || (await swapped(house)) !== A) throw new Error("kiosk baseline did not exchange the two NFTs");
 
+// Second exchange: the same steps for users who already have a Kiosk.
+[car, house] = [kioskCars[1], kioskHouses[1]];
+await measure("kiosk (existing): list car (Alice)", alice, build(tx => list(tx, mine(tx, aliceKiosk), CAR, car)), kioskRows);
+await measure("kiosk (existing): purchase car + list house (Bob)", bob, build(tx => { purchase(tx, aliceKiosk, CAR, car, carPolicy, B); list(tx, mine(tx, bobKiosk), HOUSE, house); }), kioskRows);
+await measure("kiosk (existing): purchase house + withdraw (Alice)", alice, build(tx => { purchase(tx, bobKiosk, HOUSE, house, housePolicy, A); withdraw(tx, mine(tx, aliceKiosk), A); }), kioskRows);
+await measure("kiosk (existing): withdraw (Bob)", bob, build(tx => withdraw(tx, mine(tx, bobKiosk), B)), kioskRows);
+if ((await swapped(car)) !== B || (await swapped(house)) !== A) throw new Error("kiosk baseline did not exchange the two NFTs");
+
+const savedPath = new URL("../../Thesis/latex/figures/gas-measurements.json", import.meta.url).pathname;
+if (KIOSK_ONLY) {
+  writeFileSync(savedPath, JSON.stringify({ ...JSON.parse(readFileSync(savedPath, "utf8")), kioskBaseline: kioskRows }, null, 2));
+  console.log("saved the Kiosk baseline");
+  await refund();
+  process.exit(0);
+}
 const keep = rows.filter(r => !r.label.includes("(for "));
 const idx = keep.map(r => r.indexedMs);
 const out = { network: NETWORK, referenceGasPrice: (await client.core.getReferenceGasPrice()).referenceGasPrice ?? "1000", avgIndexedMs: Math.round(idx.reduce((a, b) => a + b, 0) / idx.length), minIndexedMs: Math.min(...idx), maxIndexedMs: Math.max(...idx), avgExecMs: Math.round(keep.reduce((a, r) => a + r.execMs, 0) / keep.length), rows: keep, kioskBaseline: kioskRows };
-writeFileSync(new URL("../../Thesis/latex/figures/gas-measurements.json", import.meta.url).pathname, JSON.stringify(out, null, 2));
+writeFileSync(savedPath, JSON.stringify(out, null, 2));
 console.log("saved; avg exec", out.avgExecMs, "ms, avg indexed", out.avgIndexedMs, "ms");
 await refund();

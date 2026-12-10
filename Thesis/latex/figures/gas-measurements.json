@@ -159,84 +159,84 @@
   ],
   "kioskBaseline": [
     {
-      "label": "kiosk: create (Alice)",
-      "commands": 1,
+      "label": "kiosk: create + list car (Alice)",
+      "commands": 4,
       "computation": 1000000,
-      "storage": 4172400,
-      "rebate": 987901,
-      "net": 4184499,
+      "storage": 11286000,
+      "rebate": 3115688,
+      "net": 9170312,
+      "execMs": 700,
+      "indexedMs": 1154
+    },
+    {
+      "label": "kiosk: create + purchase car + list house (Bob)",
+      "commands": 8,
+      "computation": 1000000,
+      "storage": 15055600,
+      "rebate": 11870013,
+      "net": 4185587,
+      "execMs": 755,
+      "indexedMs": 1211
+    },
+    {
+      "label": "kiosk: purchase house + withdraw (Alice)",
+      "commands": 6,
+      "computation": 1000000,
+      "storage": 8930000,
+      "rebate": 12926307,
+      "net": -2996307,
       "execMs": 852,
-      "indexedMs": 1010
+      "indexedMs": 1026
     },
     {
-      "label": "kiosk: create (Bob)",
-      "commands": 1,
+      "label": "kiosk: withdraw (Bob)",
+      "commands": 2,
       "computation": 1000000,
-      "storage": 4172400,
-      "rebate": 987901,
-      "net": 4184499,
-      "execMs": 721,
-      "indexedMs": 1180
+      "storage": 5160400,
+      "rebate": 4171983,
+      "net": 1988417,
+      "execMs": 711,
+      "indexedMs": 1165
     },
     {
-      "label": "kiosk: list car (Alice)",
+      "label": "kiosk (existing): list car (Alice)",
       "commands": 1,
       "computation": 1000000,
       "storage": 11286000,
       "rebate": 6299770,
       "net": 5986230,
-      "execMs": 748,
-      "indexedMs": 928
+      "execMs": 729,
+      "indexedMs": 887
     },
     {
-      "label": "kiosk: purchase car (Bob)",
-      "commands": 4,
+      "label": "kiosk (existing): purchase car + list house (Bob)",
+      "commands": 5,
       "computation": 1000000,
-      "storage": 4727200,
-      "rebate": 9711829,
-      "net": -3984629,
-      "execMs": 720,
-      "indexedMs": 870
+      "storage": 15055600,
+      "rebate": 15054094,
+      "net": 1001506,
+      "execMs": 765,
+      "indexedMs": 1222
     },
     {
-      "label": "kiosk: list house (Bob)",
-      "commands": 1,
+      "label": "kiosk (existing): purchase house + withdraw (Alice)",
+      "commands": 6,
       "computation": 1000000,
-      "storage": 11316400,
-      "rebate": 6330167,
-      "net": 5986233,
-      "execMs": 785,
-      "indexedMs": 1247
+      "storage": 8930000,
+      "rebate": 12926307,
+      "net": -2996307,
+      "execMs": 746,
+      "indexedMs": 913
     },
     {
-      "label": "kiosk: purchase house (Alice)",
-      "commands": 4,
-      "computation": 1000000,
-      "storage": 4757600,
-      "rebate": 9742226,
-      "net": -3984626,
-      "execMs": 784,
-      "indexedMs": 944
-    },
-    {
-      "label": "kiosk: withdraw proceeds (Alice)",
+      "label": "kiosk (existing): withdraw (Bob)",
       "commands": 2,
       "computation": 1000000,
       "storage": 5160400,
       "rebate": 4171983,
       "net": 1988417,
-      "execMs": 788,
-      "indexedMs": 948
-    },
-    {
-      "label": "kiosk: withdraw proceeds (Bob)",
-      "commands": 2,
-      "computation": 1000000,
-      "storage": 5160400,
-      "rebate": 4171983,
-      "net": 1988417,
-      "execMs": 805,
-      "indexedMs": 1265
+      "execMs": 684,
+      "indexedMs": 1139
     }
   ]
 }
