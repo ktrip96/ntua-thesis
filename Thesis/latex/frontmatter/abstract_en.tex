@@ -4,18 +4,20 @@
 In the most popular NFT marketplaces of the Web3 ecosystem by trading volume, anyone who wants to sell or buy
 an NFT does so with a currency. A user who wants to give NFTs of their own for someone else's
 NFT must first sell and then buy, or arrange the exchange with the other user outside the
-marketplace. However, a sale can take a long time, because NFTs do not easily find a buyer,
-and an agreement outside the marketplace requires each user to trust the other.
+marketplace. However, a sale can take a long time, because NFTs do not easily find a buyer.
+For an agreement outside the marketplace, the two users must first get in touch, and if they
+exchange the NFTs by direct transfers, one of them has to trust the other.
 
-This diploma thesis designs, implements and evaluates a barter marketplace on the Sui
+This diploma thesis designs and implements a barter marketplace on the Sui
 blockchain. In this marketplace, a user mints NFTs, browses the NFTs of other users and places
 a bid on any of them, offering NFTs of their own from any collection, an amount of SUI, or
 both. This logic is implemented in a smart contract, and a web application lets any user
 work with it.
 
-The contract and the application run on the Sui test network (testnet) and were evaluated
-there. We checked their operation with automated tests, and we measured how they behave
-with many concurrent users and with large bids.
+The contract and the application run on the Sui test network (testnet), where we tested
+their operation and measured the cost of their transactions. In the tests with many
+concurrent users all swaps completed, and when many users accepted the same bid at the same
+moment, only one acceptance went through.
 
 \vspace{0.3cm}
 \noindent\textbf{Keywords:} Sui, Move, NFT, marketplace, barter, smart contract
