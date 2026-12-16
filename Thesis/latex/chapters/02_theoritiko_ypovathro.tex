@@ -467,30 +467,23 @@ Market}\web{Ronin Network}{Offers now LIVE on Mavis Market}{https://blog.roninch
 όσο δημιουργούνταν περισσότερα τέτοια \en{contracts}, τόσο πιο προβληματικό (\en{broken}) φαινόταν το
 προϊόν\web{Blockworks}{OpenSea sunsets `Deals,' other features in OS2 shakeup}{https://blockworks.co/news/opensea-sunsets-deals-features-os2}.
 Το \en{contract} της εργασίας επίσης
-δεν επιβάλλει \en{royalties} (Ενότητα~\ref{sec:limitations}). Επιλέξαμε συνειδητά να μην τα
-επιβάλλει, επειδή βρίσκονται εκτός του αντικειμένου της εργασίας. Μπορούν όμως να προστεθούν
-χωρίς να αλλάξει η υποβολή της προσφοράς. Θα άλλαζε μόνο η αποδοχή, που θα έπρεπε να
-τηρεί και τους κανόνες που ορίζει ο δημιουργός κάθε συλλογής.
+δεν επιβάλλει \en{royalties} (Ενότητα~\ref{sec:limitations}).
 
-Εκτός από τα \en{marketplaces}, υπάρχει το \en{Trustless Swap}, ένα παράδειγμα κώδικα της
-τεκμηρίωσης του \en{Sui} με το οποίο δύο χρήστες ανταλλάσσουν \en{objects} χωρίς έμπιστο
-τρίτο μέρος\web{Sui Documentation}{Owned Compared With Shared Objects}{https://docs.sui.io/develop/objects/escrow-example}.
-Ο κώδικάς του, ένα \en{contract} σε \en{Move} και μια εφαρμογή επίδειξης, βρίσκεται στο
-\en{repository} του \en{Sui}\web{Mysten Labs}{Sui repository: examples/trading}{https://github.com/MystenLabs/sui/tree/main/examples/trading}.
-Η τεκμηρίωση το υλοποιεί με δύο τρόπους, και ο ένας από αυτούς χρησιμοποιεί, όπως και η
-εργασία, ένα \en{shared object}. Ο τρόπος αυτός διαφέρει από το \en{contract} της εργασίας σε
-πέντε σημεία:
-α) ανταλλάσσεται ένα \en{object} με ένα \en{object}, ενώ μια προσφορά της εργασίας περιέχει
-πολλά \en{NFTs} από διαφορετικές συλλογές και, προαιρετικά, ποσό \en{SUI},
+Εκτός από τα \en{marketplaces}, υπάρχει το \en{Trustless Swap}, ένα κομμάτι κώδικα με το οποίο
+δύο χρήστες ανταλλάσσουν \en{objects} χωρίς έμπιστο τρίτο
+μέρος\web{Mysten Labs}{Sui repository: examples/trading}{https://github.com/MystenLabs/sui/tree/main/examples/trading}.
+Έχει δύο τρόπους υλοποίησης και ο ένας από αυτούς χρησιμοποιεί, όπως και η εργασία, ένα
+\en{shared object}. Ο τρόπος αυτός διαφέρει από το \en{contract} της εργασίας σε πέντε σημεία:
+α) ανταλλάσσει ένα \en{object} με ένα \en{object}. Στο δικό μας \en{contract} μια προσφορά
+περιέχει πολλά \en{NFTs} από διαφορετικές συλλογές και, προαιρετικά, ποσό \en{SUI}.
 β) ο κάτοχος του ζητούμενου \en{object} πρέπει πρώτα να το κλειδώσει, κάτι που δεν απαιτείται
-στην εργασία,
+στο δικό μας \en{contract}.
 γ) η ανταλλαγή απαιτεί τρεις συναλλαγές (κλείδωμα, δημιουργία της ανταλλαγής, ολοκλήρωση)
 αντί για δύο (υποβολή, αποδοχή),
-δ) μόνο η διεύθυνση που όρισε ο προσφέρων μπορεί να ολοκληρώσει την ανταλλαγή, ενώ στην
-εργασία μια προσφορά μπορεί να γίνει αποδεκτή από όποιον κατέχει το ζητούμενο \en{NFT} τη
-στιγμή της αποδοχής,
-ε) δεν υπάρχει απόρριψη από τον κάτοχο, η οποία στην εργασία επιστρέφει τα προσφερόμενα στον
-προσφέροντα.
+δ) μόνο η διεύθυνση που όρισε ο προσφέρων μπορεί να ολοκληρώσει την ανταλλαγή, ενώ στο δικό
+μας \en{contract} μια προσφορά μπορεί να γίνει αποδεκτή από όποιον κατέχει το ζητούμενο
+\en{NFT} τη στιγμή της αποδοχής,
+ε) δεν υπάρχει απόρριψη από τον κάτοχο κάτι που εμείς υποστηρίζουμε.
 
 Τα \en{marketplaces} εξασφαλίζουν ότι μια προσφορά μπορεί να γίνει αποδεκτή με τους δύο τρόπους της
 Ενότητας~\ref{sec:fair-exchange}. Στο \en{OpenSea} ο προσφέρων εγκρίνει εκ των προτέρων το
@@ -510,3 +503,17 @@ Market}\web{Ronin Network}{Offers now LIVE on Mavis Market}{https://blog.roninch
 να ικανοποιήσει την πολιτική μεταβίβασης
 (\code{TransferPolicy}) της συλλογής. Αν η πολιτική ορίζει
 \en{lock}, το \en{NFT} παραμένει στο \en{Kiosk} και μπορεί μόνο να πωληθεί.
+
+Στο \en{Sui} ο δημιουργός μιας συλλογής μπορεί να ορίσει τον κανόνα \en{lock}. Με αυτόν τα
+\en{NFTs} της συλλογής παραμένουν πάντα σε ένα \en{Kiosk} και αλλάζουν ιδιοκτήτη μόνο με
+πώληση, ώστε να καταβάλλονται πάντα τα
+\en{royalties}\web{Mysten Labs}{Kiosk rules: kiosk\_lock\_rule.move}{https://github.com/MystenLabs/apps/blob/main/kiosk/sources/rules/kiosk_lock_rule.move}.
+Το \en{contract} της εργασίας δέχεται μόνο \en{NFTs} που βρίσκονται στο \en{wallet} του
+χρήστη. Αποκλείονται έτσι οι συλλογές με \en{lock}: ένα \en{NFT} τους δεν μπορεί ούτε να
+προσφερθεί ούτε να ζητηθεί. Είναι ο ίδιος περιορισμός που είχαν τα \en{Deals} του
+\en{OpenSea}. Για να υποστηριχθούν οι συλλογές αυτές, θα έπρεπε να αλλάξουν και η υποβολή
+και η αποδοχή. Η προσφορά θα κρατούσε τα \en{NFTs} σε ένα δικό της \en{Kiosk}, και σε κάθε
+μεταβίβαση θα καταβάλλονταν τα \en{royalties} της συλλογής. Τα \en{royalties} όμως
+υπολογίζονται ως ποσοστό της
+τιμής\web{Mysten Labs}{Kiosk rules: royalty\_rule.move}{https://github.com/MystenLabs/apps/blob/main/kiosk/sources/rules/royalty_rule.move},
+οπότε θα έπρεπε να οριστεί και μια τιμή για κάθε \en{NFT} της ανταλλαγής.
